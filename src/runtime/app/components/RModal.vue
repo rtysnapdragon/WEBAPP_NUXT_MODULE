@@ -48,7 +48,7 @@
 
       <!-- ── BODY ── -->
       <template #body>
-        <div class="rm-body" :class="[props.height, props.bodyClass, props.overflowAuto && 'overflow-auto']">
+        <div ref="bodyEl" class="rm-body" :class="[props.height, props.bodyClass, props.overflowAuto && 'overflow-auto', { 'is-scroll': hasScroll, 'is-scrolling': isScrolling }]">
           <slot />
         </div>
       </template>
@@ -121,6 +121,15 @@ const forTable = computed(() => props.forTable ?? false)
 // Portal content lives outside this component's DOM, so a CSS var set on our
 // root never reaches it. Set the var on the content element itself instead.
 const hasRadius = computed(() => props.modalRadius !== undefined && props.modalRadius !== null && props.modalRadius !== '')
+const bodyEl = ref(null)
+const hasScroll = ref(false)
+const checkScroll = () => {
+  const el = bodyEl.value
+  hasScroll.value = !!el && el.scrollHeight > el.clientHeight + 1
+}
+useResizeObserver(bodyEl, checkScroll)
+useMutationObserver(bodyEl, checkScroll, { childList: true, subtree: true })
+const { isScrolling } = useScroll(bodyEl, { idle: 700 })
 
 const contentStyle = computed(() => {
   const style = {}
@@ -287,6 +296,32 @@ function onCloseModal() {
 
   &:hover { background: var(--c-hover); border-color: var(--c-accent); color: var(--c-accent); }
 }
+@mixin mac-scroll {
+  scrollbar-gutter: stable;
+
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  &::-webkit-scrollbar { width: 8px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    background-clip: content-box;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    transition: background-color .3s ease;
+  }
+  &.is-scrolling::-webkit-scrollbar-thumb,
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--c-text) 35%, transparent);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--c-text) 28%, transparent) transparent;
+  }
+  &.is-scroll { padding-right: 10px; }
+}
 
 /* ── Body / Footer content ── */
 .rm-body {
@@ -296,6 +331,7 @@ function onCloseModal() {
   padding: var(--sp-2) var(--sp-5);
   font-size: 13px;
   color: var(--c-text);
+  @include mac-scroll;
 }
 
 .rm-footer {
@@ -316,63 +352,38 @@ function onCloseModal() {
   }
 }
 
-@keyframes r-modal-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes r-modal-overlay-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
+@keyframes r-modal-overlay-in { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes r-modal-content-in {
-  from {
-    opacity: 0;
-    scale: .92;
-    filter: blur(4px);
+  0%   { opacity: 0; scale: .7; }
+  55%  { opacity: 1; scale: 1.04; }
+  78%  { scale: .985; }
+  100% { opacity: 1; scale: 1; }
+}
+
+@keyframes rm-rise {  
+  from { opacity: 0; translate: 0 14px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+.rm-overlay[data-state='open'] {
+  animation: r-modal-overlay-in .3s ease-out both !important;
+}
+
+.rm-content {
+  will-change: opacity, scale;
+
+  &[data-state='open'] {
+    animation: r-modal-content-in .5s cubic-bezier(.22, 1, .36, 1) both !important;
+
+    .rm-ui-header { animation: rm-rise .4s .12s cubic-bezier(.22, 1, .36, 1) both; }
+    .rm-ui-body   { animation: rm-rise .4s .20s cubic-bezier(.22, 1, .36, 1) both; }
+    .rm-ui-footer { animation: rm-rise .4s .28s cubic-bezier(.22, 1, .36, 1) both; }
   }
-  to {
-    opacity: 1;
-    scale: 1;
-    filter: blur(0);
-  }
-}
-
-@keyframes r-modal-content-out {
-  from {
-    opacity: 1;
-    scale: 1;
-    filter: blur(0);
-  }
-  to {
-    opacity: 0;
-    scale: .96;
-    filter: blur(3px);
-  }
-}
-
-[data-slot="overlay"][data-state="open"] {
-  animation: r-modal-overlay-in .45s ease-out both !important;
-}
-
-[data-slot="overlay"][data-state="closed"] {
-  animation: r-modal-overlay-out .3s ease-in both !important;
-}
-
-[data-slot="content"][data-state="open"] {
-  animation: r-modal-content-in .5s cubic-bezier(.16, 1, .3, 1) both !important;
-}
-
-[data-slot="content"][data-state="closed"] {
-  animation: r-modal-content-out .3s ease-in both !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="overlay"],
-  [data-slot="content"] {
-    animation-duration: .01ms !important;
-  }
+  .rm-overlay, .rm-content, .rm-content * { animation-duration: .01ms !important; animation-delay: 0s !important; }
 }
 
 .r-wrapper-modal {
