@@ -4,7 +4,7 @@
       v-if="!forTable"
       v-model:open="isOpen"
       :transition="transition"
-      :fullscreen="isFullScreen"
+      :fullscreen="isFs"
       :dismissible="noClose"
       :close="false"
       :content="{ style: contentStyle }"
@@ -12,7 +12,7 @@
     >
       <!-- ── HEADER (not mounted at all when noHeader) ── -->
       <template v-if="!noHeader" #header>
-        <slot name="header">
+        <slot name="header" :close="onCloseModal" :fullscreen="isFs" :toggle-fullscreen="toggleFullscreen">
           <div class="rm-header">
             <div class="rm-header__left">
               <i v-if="icon" :class="[icon, 'rm-header__icon']" />
@@ -25,7 +25,17 @@
             <div class="rm-header__actions">
               <slot name="headerCenter" />
               <slot name="headerRight" />
-              <button v-if="noClose" class="rm-btn-close" aria-label="Close" @click="onCloseModal">
+              <!-- hidden when fullscreen is forced through the legacy isFullScreen prop -->
+              <button
+                v-if="expandable && !isFullScreen"
+                type="button"
+                class="rm-btn-close"
+                :aria-label="isFs ? 'Exit full screen' : 'Full screen'"
+                @click="toggleFullscreen"
+              >
+                <i :class="isFs ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'" />
+              </button>
+              <button v-if="noClose" type="button" class="rm-btn-close" aria-label="Close" @click="onCloseModal">
                 <i :class="closeIcon || 'ri-close-line'" />
               </button>
             </div>
@@ -38,7 +48,7 @@
 
       <!-- ── BODY ── -->
       <template #body>
-        <div class="rm-body" :class="[props.height, props.overflowAuto && 'overflow-auto']">
+        <div class="rm-body" :class="[props.height, props.bodyClass, props.overflowAuto && 'overflow-auto']">
           <slot />
         </div>
       </template>
@@ -53,8 +63,9 @@
 
     <!-- Legacy table modal (styled elsewhere) -->
     <Teleport to="body" v-else>
-      <div class="r-wrapper-modal" :class="isOpen ? 'modal-ani-show' : ''" v-show="isOpen">
-        <div class="overlay" @click.self="isOpen = false">
+      <Transition name="rm-popup">
+      <div class="r-wrapper-modal" :style="{ '--rm-w': width }" :class="isOpen ? 'modal-ani-show' : ''" v-show="isOpen">
+        <div class="overlay"  @click.self="fnOverlayClose()">
           <div class="r-modal" :class="props.height">
             <div class="r-modal-header" v-if="$slots.header">
               <div class="title"><slot name="header" /></div>
@@ -62,11 +73,12 @@
                 <i class="ri-close-large-fill"></i>
               </div>
             </div>
-            <div class="oc-modal-body"><slot /></div>
-            <div class="oc-modal-footer" v-if="$slots.footer"><slot name="footer" /></div>
+            <div class="r-modal-body"><slot /></div>
+            <div class="r-modal-footer" v-if="$slots.footer"><slot name="footer" /></div>
           </div>
         </div>
       </div>
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -75,6 +87,8 @@
 import { computed } from 'vue'
 
 const isOpen = defineModel()
+// v-model:fullscreen (controlled) or the expandable toggle (uncontrolled)
+const isFullscreen = defineModel('fullscreen', { default: false })
 const emit = defineEmits(['onClose'])
 
 const props = defineProps({
@@ -82,8 +96,12 @@ const props = defineProps({
   description:  { type: String,  default: undefined },
   icon:         { type: String,  default: undefined },
   closeIcon:    { type: String,  default: undefined },
-  isFullScreen: { type: Boolean, default: false },
+  isFullScreen: { type: Boolean, default: false },      // legacy: forces fullscreen (no toggle)
+  expandable:   { type: Boolean, default: false },      // adds a full-screen toggle to the header
   modalWidth:   { type: String,  default: undefined }, // '600px' | '80vw' ...
+  modalHeight:  { type: String,  default: undefined }, // '600px' | '80vh' ...
+  modalRadius:  { type: [String, Number], default: undefined }, // '8px' | 16 (px) | 'var(--r-lg)' | '0'
+  bodyClass:    { type: String,  default: undefined },
   noClose:      { type: Boolean, default: true },      // true = close button shown + dismissible
   noHeader:     { type: Boolean, default: false },
   noFooter:     { type: Boolean, default: false },
@@ -99,16 +117,38 @@ const props = defineProps({
   width:        { type: String,  default: 'fit-content' },
 })
 
+const forTable = computed(() => props.forTable ?? false)
 // Portal content lives outside this component's DOM, so a CSS var set on our
 // root never reaches it. Set the var on the content element itself instead.
-const contentStyle = computed(() => (props.modalWidth ? { '--rm-w': props.modalWidth } : undefined))
+const hasRadius = computed(() => props.modalRadius !== undefined && props.modalRadius !== null && props.modalRadius !== '')
 
+const contentStyle = computed(() => {
+  const style = {}
+  if (props.modalWidth) style['--rm-w'] = props.modalWidth
+  if (props.modalHeight) style['--rm-h'] = props.modalHeight
+  if (hasRadius.value) {
+    style['--rm-radius'] = typeof props.modalRadius === 'number' ? `${props.modalRadius}px` : props.modalRadius
+  }
+  return style
+})
+
+// Effective fullscreen: the model / toggle OR the legacy `isFullScreen` prop.
+const isFs = computed(() => isFullscreen.value || props.isFullScreen)
+
+function toggleFullscreen() {
+  isFullscreen.value = !isFullscreen.value
+}
+function fnOverlayClose() {
+  // if (props.preventClose) return
+  if (props.preventClose || props.preventClose == "") return;
+  isOpen.value = false;
+}
 // Hook classes per UModal slot; caller's `ui` is appended per slot, not replacing.
 // `ref_content_h` is relied on by RTable for scroll calculation — keep it.
 const mergedUI = computed(() => {
   const base = {
     overlay: 'rm-overlay',
-    content: ['rm-content ref_content_h', props.isFullScreen && 'rm-content--fullscreen'],
+    content: ['rm-content ref_content_h', isFs.value && 'rm-content--fullscreen'],
     header: 'rm-ui-header',
     body: 'rm-ui-body',
     footer: 'rm-ui-footer',
@@ -128,12 +168,6 @@ function onCloseModal() {
 }
 </script>
 
-<!--
-  GLOBAL (non-scoped): UModal teleports to <body>, so scoped [data-v] never matches.
-  Everything is namespaced under .rm-* (injected via the ui prop) — no leakage.
-  No !important needed: Nuxt UI 4 / Tailwind 4 utilities sit in @layer, and
-  unlayered SFC CSS always wins over layered CSS.
--->
 <style lang="scss">
 /* ── Overlay ── */
 .rm-overlay {
@@ -146,7 +180,9 @@ function onCloseModal() {
 .rm-content {
   display: flex;
   flex-direction: column;
-  width: var(--rm-w, 560px);
+  // width: var(--rm-w, 560px);
+  width: var(--rm-w, min(560px, calc(100vw - 2rem)));
+  height: var(--rm-h, auto);
   max-width: calc(100vw - 2rem);
   max-height: calc(100dvh - 4rem);
   overflow: hidden;
@@ -154,7 +190,7 @@ function onCloseModal() {
   color: var(--c-text);
   font-family: var(--font-400, var(--font-fallback));
   border: 0;
-  border-radius: var(--r-xl);
+  border-radius: var(--rm-radius, var(--r-xl)); // modalRadius prop
   box-shadow: none; // kills Tailwind ring/shadow defaults
 
   // kills default divide-y between header/body/footer
@@ -268,7 +304,7 @@ function onCloseModal() {
   justify-content: flex-end;
   gap: var(--sp-2);
   width: 100%;
-  min-height: 56px;
+  min-height: 66px;
   padding: var(--sp-3) var(--sp-5);
 }
 
@@ -276,7 +312,66 @@ function onCloseModal() {
 @media (max-width: 480px) {
   .rm-content:not(.rm-content--fullscreen) {
     max-width: calc(100vw - 1rem);
-    border-radius: var(--r-lg);
+    border-radius: var(--rm-radius, var(--r-lg));
+  }
+}
+
+@keyframes r-modal-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes r-modal-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes r-modal-content-in {
+  from {
+    opacity: 0;
+    scale: .92;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes r-modal-content-out {
+  from {
+    opacity: 1;
+    scale: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    scale: .96;
+    filter: blur(3px);
+  }
+}
+
+[data-slot="overlay"][data-state="open"] {
+  animation: r-modal-overlay-in .45s ease-out both !important;
+}
+
+[data-slot="overlay"][data-state="closed"] {
+  animation: r-modal-overlay-out .3s ease-in both !important;
+}
+
+[data-slot="content"][data-state="open"] {
+  animation: r-modal-content-in .5s cubic-bezier(.16, 1, .3, 1) both !important;
+}
+
+[data-slot="content"][data-state="closed"] {
+  animation: r-modal-content-out .3s ease-in both !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="overlay"],
+  [data-slot="content"] {
+    animation-duration: .01ms !important;
   }
 }
 
@@ -288,7 +383,7 @@ function onCloseModal() {
   height: 100vh;
   z-index: 100000;
 
-  .overlay {
+  &.overlay {
     width: 100%;
     height: 100%;
     background: #0000004e;
@@ -305,6 +400,7 @@ function onCloseModal() {
       width: 100%;
       box-sizing: border-box;
       border-radius: 14px;
+      padding: 13px;
     }
   }
 
@@ -342,5 +438,60 @@ function onCloseModal() {
       }
     }
   }
+
+  .r-modal-container {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+
+    .overlay {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      background: #0000004e;
+    }
+
+    .r-modal {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: min(420px, calc(100vw - 32px));
+      max-width: 100%;
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      box-sizing: border-box;
+      border-radius: 14px;
+      background: var(--bg-card) !important;
+    }
+
+    /* Fade + depth animation */
+    .rm-popup-enter-active,
+    .rm-popup-leave-active {
+      transition:
+        opacity .22s ease,
+        transform .22s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .rm-popup-enter-from,
+    .rm-popup-leave-to {
+      opacity: 0;
+      transform: scale(.94) translateY(8px);
+    }
+
+    .rm-popup-enter-to,
+    .rm-popup-leave-from {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
 }
 </style>
+
+<!-- 
+<RModal v-model="open" title="Report" expandable :modal-radius="16" />
+<RModal v-model="open" v-model:fullscreen="fs" expandable modal-radius="0" />
+<RModal v-model="open" v-model:fullscreen="fs" expandable modal-radius="0" />
+-->
