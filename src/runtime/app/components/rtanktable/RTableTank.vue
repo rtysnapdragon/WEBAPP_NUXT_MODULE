@@ -823,7 +823,7 @@ async function getData(force = false) {
     if (isNotEmpty(props.api?.where)) res = get(res, props.api.where, res);
     emits("update:dataSrc", res);
     if (isNotEmpty(res?.dataSrc)) res = res.dataSrc;
-    if (typeof props.api?.transform === "function") res = props.api.transform(res);
+    if (typeof props.api?.transform === "function") res = props.api.transform(res, body);
     if (props.stateKey) emits("onSaveState", save(body, res ?? []));
     return res ?? [];
   } catch (e) {
