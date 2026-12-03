@@ -131,7 +131,7 @@
           class="r-select-clear"
           @click.stop="clear"
         >
-          <i class="ri-close-circle-fill" />
+          <i class="ri-close-circle-line" />
         </button>
 
         <UIcon

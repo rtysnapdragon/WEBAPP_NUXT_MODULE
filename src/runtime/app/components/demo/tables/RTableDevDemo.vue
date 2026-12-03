@@ -1,7 +1,7 @@
 
 
 <template>
-    <RTable
+    <RTableTank
       ref="refTable"
       :data="localData"
       :columns="columnsLocal"
@@ -107,7 +107,7 @@
       <template #Actions="{ rowData }">
         <RTblBtns :items="btnActionsList(rowData)" @actionClick="(type, action) => handleGuestAction(type, rowData, action)"/>
       </template>
-    </RTable>
+    </RTableTank>
 
     <!-- Create / Edit Drawer -->
     <RSlider
@@ -152,13 +152,13 @@
 <script setup>
 const { t } = useI18n()
 
-// ── Ref to RTable instance (exposes: reload, clearSearch, clearAll, selected, data, total)
+// ── Ref to RTableTank instance (exposes: reload, clearSearch, clearAll, selected, data, total)
 import isEqual from 'lodash-es/isEqual'
 import cloneDeep from 'lodash-es/cloneDeep'
 
 import { z } from 'zod'
 definePageMeta({ layout: 'navbar', middleware: ['auth'], permission: undefined })
-useHead({ title: 'RTable Local Developing'})
+useHead({ title: 'RTableTank Local Developing'})
 const confirm = useConfirmStore()
 // const langStore = useLanguageStore()
 const toast = useToast()
@@ -336,34 +336,34 @@ const doDelete = async (type,lang) => {
   }
 }
 
-const onUpdateData   = (rows) => console.log('[RTable] data →', rows.length)
-const onCheckSelected = (items) => console.log('[RTable] selected →', items)
+const onUpdateData   = (rows) => console.log('[RTableTank] data →', rows.length)
+const onCheckSelected = (items) => console.log('[RTableTank] selected →', items)
 
 // ══════════════════════════════════════════════════════════════════════════════
 // EXAMPLE 2 — Local data  (no API, sort/search/paginate client-side)
 // ══════════════════════════════════════════════════════════════════════════════
 
-// Column `className` drives the collapse behaviour of RTable:
+// Column `className` drives the collapse behaviour of RTableTank:
 //   'width'     → fixed width, never collapses        (needs `width`)
 //   'min-width' → collapses into the sub-row only when the table is too narrow (needs `minWidth`)
 //   'all'       → always rendered in the expanded sub-row
 //   (none)      → normal column, falls back to the default width (180)
 const columnsLocal = [
-  { key: 'Avatar',      slot: 'Profile',  label: t('profile'),       sortable: true },                                    // default width
-  { key: 'Name',        slot: '#',       label: t('name'),          sortable: true, minWidth: 180 },
-  { key: 'NameEn',                        label: t('name_en'),       sortable: true, className: 'width' },                                    // default width
-  { key: 'Gender',                        label: t('gender'),        sortable: true,  className: 'width'},
-  { key: 'Position',                      label: t('position'),      sortable: true,  className: 'min-width', priority: 5 },
-  { key: 'Email',                         label: t('email'),         sortable: true,  className: 'width', },
-  { key: 'Phone',                         label: t('phone'),         sortable: true,  className: 'min-width' },
-  { key: 'Department',                    label: t('department'),    sortable: true,  className: 'all'},
-  { key: 'JoinDate',                      label: t('joined_date'),   sortable: true,  className: 'all' },
-  { key: 'BirthDate',                     label: t('birth_date'),    sortable: true,  className: 'all' },
-  { key: 'Description',                   label: t('description'),   isClamp: true, clampLines: 1, className: 'min-width all' },
-  { key: 'Status',                        label: t('status'),        sortable: true,  className: 'all' },
-  { key: 'CreatedBy',                     label: t('created_by'),    sortable: true,  sort: false, className: 'all' },
-  { key: 'UpdatedBy',                     label: t('updated_by'),    sortable: true,  sort: false, className: 'all' },
-  { key: 'Actions',     slot: '#actions', label: t('action'),        sortable: true,  sort: false },
+  { data: 'Avatar',      slot: 'Profile',  title: t('profile'),       sortable: true },                                    // default width
+  { data: 'Name',        slot: '#',       title: t('name'),          sortable: true, minWidth: 180 },
+  { data: 'NameEn',                        title: t('name_en'),       sortable: true, className: 'width' },                                    // default width
+  { data: 'Gender',                        title: t('gender'),        sortable: true,  className: 'width'},
+  { data: 'Position',                      title: t('position'),      sortable: true,  className: 'min-width', priority: 5 },
+  { data: 'Email',                         title: t('email'),         sortable: true,  className: 'width', },
+  { data: 'Phone',                         title: t('phone'),         sortable: true,  className: 'min-width' },
+  { data: 'Department',                    title: t('department'),    sortable: true,  className: 'all'},
+  { data: 'JoinDate',                      title: t('joined_date'),   sortable: true,  className: 'all' },
+  { data: 'BirthDate',                     title: t('birth_date'),    sortable: true,  className: 'all' },
+  { data: 'Description',                   title: t('description'),   isClamp: true, clampLines: 1, className: 'min-width all' },
+  { data: 'Status',                        title: t('status'),        sortable: true,  className: 'all' },
+  { data: 'CreatedBy',                     title: t('created_by'),    sortable: true,  sort: false, className: 'all' },
+  { data: 'UpdatedBy',                     title: t('updated_by'),    sortable: true,  sort: false, className: 'all' },
+  { data: 'Actions',     slot: '#actions', title: t('action'),        sortable: true,  sort: false },
 ]
 
 usePageBreadCrumb({
@@ -416,7 +416,7 @@ usePageBreadCrumb({
 // EXAMPLE 3 — Store-synced table (reads selected from Pinia anywhere in app)
 // ══════════════════════════════════════════════════════════════════════════════
 const rTableStore      = useRTableDataStore()
-// After RTable mounts with storeId="orders", rTableStore.getSelected('orders') is reactive
+// After RTableTank mounts with storeId="orders", rTableStore.getSelected('orders') is reactive
 const storeSelected    = computed(() => rTableStore.getSelected('orders'))
 const storeTotal       = computed(() => rTableStore.getTotal('orders'))
 

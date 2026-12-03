@@ -350,7 +350,7 @@ const _cols = computed(() => {
     : mapped;
 });
 
-// script: default "css" (same as OCTable, no icon-font dependency)
+// script: default "css" (same as , no icon-font dependency)
 const sortIcon = computed(() => (opts.value.sortIcon === "remix" ? "remix" : "css"));
 // then add "sortIcon" to your known-option list if you validate options
 const norm = (s) => String(s ?? "").replace(/^#/, "").toLowerCase().replace(/[\s_-]+/g, ""); // "Created_By" → "createdby"
@@ -787,19 +787,19 @@ function save(body = { Pages: page.value, Records: record.value, Search: query.v
 
 // ───────────── data (api / local) ─────────────
 async function getData(force = false) {
-  let body = { Pages: page.value, Records: record.value, Search: query.value, ...order() };
+  let body = { pages: page.value, records: record.value, search: query.value, ...order() };
   emits("update:data", body); // parent may mutate the payload
   if (api.value.filter) body = { ...body, ...api.value.filter };
   if (isNotEmpty(body.data)) body = copyWith(body.data);
 
-  setPag({ pageIndex: (body.Pages ?? page.value) - 1, pageSize: body.Records ?? record.value });
-  if (!opts.value.paging) { delete body.Pages; delete body.Records; }
+  setPag({ pageIndex: (body.pages ?? page.value) - 1, pageSize: body.records ?? record.value });
+  if (!opts.value.paging) { delete body.pages; delete body.records; }
 
-  if (booting && isNotEmpty(body.OrderDir)) {
-    const d = colDefs.value.find((x) => x.meta.data === body.OrderBy);
-    if (d) setSorting([{ id: d.id, desc: body.OrderDir.toUpperCase() === "DESC" }]);
+  if (booting && isNotEmpty(body.orderDir)) {
+    const d = colDefs.value.find((x) => x.meta.data === body.orderBy);
+    if (d) setSorting([{ id: d.id, desc: body.orderDir.toUpperCase() === "DESC" }]);
   } else if (!props.showTemplate) Object.assign(body, order());
-  if (isEmpty(body.OrderDir)) { delete body.OrderBy; delete body.OrderDir; }
+  if (isEmpty(body.orderDir)) { delete body.orderBy; delete body.orderDir; }
 
   const sig = JSON.stringify(body); // identical request already sent → skip (search/page watchers overlap)
   if (!force && sig === lastSig) return null;
@@ -813,15 +813,6 @@ async function getData(force = false) {
     // if (!alive) return null;
     if (error.value) throw error.value;
     let res = data.value;
-    // if (pkOnly.value) listAllSelect = res?.[props.selectAllPk] ?? [];
-    // if (pkOnly.value) {
-    //   listAllSelect = res?.[props.selectAllPk] ?? [];
-    //     if (!Array.isArray(res?.[props.selectAllPk])) warnOnce(tBy({
-    //       km: `រកមិនឃើញ \`selectAllPk\` "${props.selectAllPk}" (ជា array) នៅក្នុង API response ទេ។`,
-    //       en: `\`selectAllPk\` "${props.selectAllPk}" was not found (as an array) in the API response.`,
-    //       zh: `在 API 响应中未找到（数组类型的）\`selectAllPk\` "${props.selectAllPk}"。`,
-    //     }));
-    // }
     if (pkOnly.value) {
       const ids = res?.[props.selectAllPk];
 
@@ -849,7 +840,11 @@ async function getData(force = false) {
     if ( mine.signal.aborted) return null;
     if (mine.signal.aborted) return null; // superseded by a newer request: stay silent
     lastSig = "";
+<<<<<<< HEAD
     toast.add({ color: "error", title: `${isNotEmpty(e?.Message) ? e.Message : e}` });
+=======
+    toast.add({ color: "red", title: `${isNotEmpty(e?.message) ? e.message : e}` });
+>>>>>>> 910f961 (Add RTableTank and update more commponent like RConfirm RTab)
     return [];
   } finally {
     // alive &&
@@ -857,10 +852,6 @@ async function getData(force = false) {
   }
 }
 
-async function __headload(force = false) {
-  const res = await getData(force);
-  if (res) resultData.value = Array.isArray(res) ? copyWith(res) : [];
-}
 onErrorCaptured((err, _inst, info) => {
   console.error("[RTableTank] render error:", info, err);
   warnOnce(tBy({
@@ -903,7 +894,7 @@ async function boot() {
   ready = true;
 }
 
-// ───────────── events (same names as OCTable) ─────────────
+// ───────────── events (same names as ) ─────────────
 async function searchTable(s) {
   runSearch.cancel();
   emits("onSearching", s);
@@ -963,7 +954,7 @@ watch(() => props.keyTable, async () => {
 watch(resultData, (l) => {
   if (isShowSelected.value) return;
   const r = l?.[0];
-  apiTotal.value = r ? (r.RecordCount || r.RecordsCount || r.RecordCounts || r.TotalRecord || l?.length || r.totalRecords) : 0;
+  apiTotal.value = r ? (r.totalRecords  || r.recordCount || r.recordsCount || r.recordCounts || r.rotalRecord || l?.length|| r?.total || r?.totalElements) : 0;
 });
 
 watch([total, record], () => { // keep the local page index in range after filter / add / remove
@@ -990,48 +981,24 @@ async function recalc() {
   el.querySelectorAll("thead th[data-col]").forEach((th) => (w[th.dataset.col] = th.offsetWidth));
   colW.value = w;
 
-  const _hide = new Set();
-  // if (!opts.value.fixedColumns && !opts.value.scrollX) { //V1
-  //   const cur = BP.findIndex(([, max]) => window.innerWidth <= max);
-  //   const forced = (d) => classes(d).includes("none") || classes(d).some((k) => {
-  //     const [, kind, name] = k.match(/^(min|max|not)-(.+)$/) ?? [];
-  //     const i = BP.findIndex(([n]) => n === name);
-  //     return kind && i > -1 && (kind === "min" ? cur < i : kind === "max" ? cur > i : cur === i);
-  //   });
-  //   const shown = colDefs.value.filter((d) => !(d.id in cfgHidden.value));
-  //   shown.filter(forced).forEach((d) => hide.add(d.id));
-  //   let width = sum(shown.filter((d) => !hide.has(d.id)).map((d) => w[d.id] ?? 0));
-  //   const avail = el.clientWidth;
-  //   if (hide.size || width > avail) {
-  //     width += CTL_W;
-  //     shown.filter((d) => !hide.has(d.id) && !classes(d).includes("all"))
-  //       .sort((a, b) => (b.meta.responsivePriority ?? 1e4) - (a.meta.responsivePriority ?? 1e4) || b.meta.idx - a.meta.idx)
-  //       .forEach((d) => { if (width > avail) { hide.add(d.id); width -= w[d.id] ?? 0; } });
-  //   }
-  // }
   const hide = new Set();
-  const _mode = opts.value.responsive ?? "class"; // 'class' | 'auto' | false
-  const __mode = opts.value.responsive ?? "auto"; // 'auto' (OCTable behavior) | 'class' (tokens only) | false
   const r = opts.value.responsive;
   const mode = r === false ? false : r === "class" ? "class" : "auto"; // object/true/'auto' → auto
   if (mode !== false && !opts.value.fixedColumns && !opts.value.scrollX) {
-    const _cur = BP.findIndex(([, max]) => window.innerWidth <= max);
     const cur = BP.findIndex(([, max]) => el.clientWidth <= max); // instead of window.innerWidth
     const forced = (d) => classes(d).includes("none") || classes(d).some((k) => {
-      const [, kind, name] = k.match(/^(min|max|not)-(.+)$/) ?? [];
+      const [kind, name] = k.match(/^(min|max|not)-(.+)$/) ?? [];
       const i = BP.findIndex(([n]) => n === name);
       // replace with a match list:
       const idxs = BP.map(([n], j) => (n === name || n.startsWith(name + "-") ? j : -1)).filter((j) => j > -1);
       // then: min → cur < Math.min(...idxs); max → cur > Math.max(...idxs); not → idxs.includes(cur)
       return kind && idxs > -1 && (kind === "min" ? cur < idxs : kind === "max" ? cur > idxs : cur === idxs);
-      return kind && i > -1 && (kind === "min" ? cur < i : kind === "max" ? cur > i : cur === i);
     });
     const shown = colDefs.value.filter((d) => !(d.id in cfgHidden.value));
     shown.filter((d) => forced(d) && !classes(d).includes("all")).forEach((d) => hide.add(d.id));
 
     if (mode === "auto") { // opt-in: also collapse by priority when it overflows
       let width = sum(shown.filter((d) => !hide.has(d.id)).map((d) => w[d.id] ?? 0));
-      const _avail = el.clientWidth;
       const avail = el.clientWidth - 2;
       if (hide.size || width > avail) {
         if (!shown.some((d) => d.id === CTL)) width += CTL_W; // the control column is already measured
@@ -1081,7 +1048,6 @@ function fit() {
   set(body, window.innerHeight - (body.getBoundingClientRect().top + (inContent ? 38 : 18) + extra + 15), "400px");
 }
 
-const _refit = async () => { await recalc(); fit(); };
 const refit = async () => { if (dragging) return; await recalc(); fit(); };
 const layout = debounce(refit, 200);
 
@@ -1129,29 +1095,7 @@ const canReorderNow = computed(() => { //// allow data api rowRecorder
   return !sorting.value.length && !query.value;
 });
 
-// const canReorderNow = computed(() =>
-//   !!opts.value.rowReorder && !api.value && !isShowSelected.value
-//   && !sorting.value.length && !query.value);
-
-
-  let sortable, startNext = null;
-
-function __moveRow(from, to, e) { // /// don't allow data api rowRecorder
-  const before = resultData.value;
-  const after = [...before];
-  const [moved] = after.splice(from, 1);
-  after.splice(to, 0, moved);
-
-  const lo = Math.min(from, to), hi = Math.max(from, to);
-  const diff = after.slice(lo, hi + 1).map((newData, k) => ({
-    oldPosition: before.indexOf(newData), newPosition: lo + k, oldData: before[lo + k], newData,
-  }));
-
-  resultData.value = after;
-  save();
-  emits("onRowReorder", e, diff, { row: moved });
-}
-
+let sortable, startNext = null;
 
 function moveRow(from, to, e) {/// allow data api rowRecorder
   const before = resultData.value;
@@ -1172,107 +1116,6 @@ function moveRow(from, to, e) {/// allow data api rowRecorder
   save();
   emits("onRowReorder", e, diff, { row: moved, offset, page: page.value, pageSize: record.value });
 }
-
-// onMounted(async () => { // with local data only
-//   console.log("[RTableTank] reorder-------------------", {
-//   rowReorder: opts.value.rowReorder, api: !!api.value, can: canReorderNow.value,
-//   sorting: sorting.value, query: query.value, hasSortable: !!sortable,
-//   grips: refBody.value?.querySelectorAll(".rt-drag-handle").length,
-// });
-//   const { default: Sortable } = await import("sortablejs"); // client only, SSR-safe
-//   // if (!refBody.value) return;
-//   if (!opts.value.rowReorder || api.value) return;
-//   // let Sortable;
-//   // try { ({ default: Sortable } = await import("sortablejs")); }
-//   // catch { return warnOnce(tBy({
-//   //   km: "`rowReorder` ត្រូវការ package `sortablejs`: npm i sortablejs",
-//   //   en: "`rowReorder` needs the `sortablejs` package: npm i sortablejs",
-//   //   zh: "`rowReorder` 需要 `sortablejs` 包：npm i sortablejs",
-//   // })); } //The early return also stops Sortable from loading on tables that don’t use reordering. That means canReorderNow can’t toggle it later, which is fine because rowReorder and api are static in practice.
-//   // if (!refBody.value) return;
-//   sortable = Sortable.create(refBody.value, {
-//     draggable: "tr.rt-row",          // child rows are not draggable
-//     filter: "input, button, a, textarea, select",
-//     handle: ".rt-drag-handle",   // replaces filter / preventOnFilter
-//     // preventOnFilter: false,          // checkboxes and buttons still work
-//     animation: 200,
-//     easing: "cubic-bezier(0.2, 0, 0, 1)",
-//     ghostClass: "rt-ghost",          // the slot where the row will land
-//     chosenClass: "rt-chosen",
-//     disabled: !canReorderNow.value,
-//     onStart: (e) => { startNext = e.item.nextSibling; },
-//     onEnd: (e) => {
-//       // Sortable moved the DOM node itself. Put it back so Vue's vdom stays in sync,
-//       // then let Vue re-render from the data.
-//       e.from.insertBefore(e.item, startNext);
-//       const a = e.oldDraggableIndex, b = e.newDraggableIndex;
-//       if (a == null || b == null || a === b) return;
-//       const from = rows.value[a]?.index, to = rows.value[b]?.index;
-//       if (from != null && to != null) moveRow(from, to, e);
-//     },
-//   });
-//   off.push(() => sortable?.destroy());
-// });
-
-// let Sortable;
-async function __initSortable() {
-  // const want = !!opts.value.rowReorder && !api.value; // ///don't  allow data api rowRecorder
-  // const want = !!opts.value.rowReorder;   // was: && !api.value ///// allow data api rowRecorder
-  // if (!want) { sortable?.destroy(); sortable = null; return; }
-  const want = !!opts.value.rowReorder;
-  if (!want || !refBody.value) { sortable?.destroy(); sortable = null; return; }
-  if (sortable && sortable.el !== refBody.value) { sortable.destroy(); sortable = null; } // tbody was re-created
-  if (sortable) return;
-  if (sortable || !refBody.value) return;
-  const { default: Sortable } = await import("sortablejs"); // client only, SSR-safe
-  if (!refBody.value) return;
-  // if (!Sortable) {
-  //   try { ({ default: Sortable } = await import("sortablejs"));
-  //   // if (!alive) return;
-  // }
-  //   catch { return warnOnce(tBy({
-  //     km: "`rowReorder` ត្រូវការ package `sortablejs`: npm i sortablejs",
-  //     en: "`rowReorder` needs the `sortablejs` package: npm i sortablejs",
-  //     zh: "`rowReorder` 需要 `sortablejs` 包：npm i sortablejs",
-  //   })); }
-  // }
-  sortable = Sortable.create(refBody.value, {
-    draggable: "tr.rt-row",
-    // handle: ".rt-drag-handle",  This is don't allow hand corsor move row recorder      // filter removed: handle is enough
-    animation: 200,
-    easing: "cubic-bezier(0.2, 0, 0, 1)",
-    ghostClass: "rt-ghost",
-    chosenClass: "rt-chosen",
-    disabled: !canReorderNow.value,
-    // onStart: (e) => { startNext = e.item.nextSibling; },
-    // onEnd: (e) => {
-    //   e.from.insertBefore(e.item, startNext);
-    //   const a = e.oldDraggableIndex, b = e.newDraggableIndex;
-    //   if (a == null || b == null || a === b) return;
-    //   const from = rows.value[a]?.index, to = rows.value[b]?.index;
-    //   if (from != null && to != null) moveRow(from, to, e);
-    // },
-    onStart: (e) => { startNext = e.item.nextSibling; },
-    onEnd: (e) => {
-      const parent = e.from;
-      if (parent?.isConnected && e.item?.isConnected) {
-        // put the node back so Vue's vdom stays in sync
-        parent.insertBefore(e.item, startNext?.parentNode === parent ? startNext : null);
-      }
-      startNext = null;
-      const a = e.oldDraggableIndex, b = e.newDraggableIndex;
-      if (a == null || b == null || a === b) return;
-      const from = rows.value[a]?.index, to = rows.value[b]?.index;
-      if (from != null && to != null) moveRow(from, to, e);
-    },
-  });
-}
-
-// onMounted(initSortable);
-// watch(() => opts.value.rowReorder, () => nextTick(initSortable)); /// allow data api rowRecorder
-// // watch(() => [opts.value.rowReorder, !!api.value], () => nextTick(initSortable)); ///don't  allow data api rowRecorder
-// onBeforeUnmount(() => { sortable?.destroy(); sortable = null; });
-// watch(canReorderNow, (v) => sortable?.option("disabled", !v));
 
 let Sortable, initing = false, dragging = false;
 
@@ -1390,13 +1233,9 @@ const warned = new Set();
 const attrs = useAttrs();
 const inst = getCurrentInstance();
 
-const _KNOWN_OPTS = ["isScroll", "scrollX", "info", "searching", "paging", "reload", "order",
-  "lengthMenu", "pageLength", "showNoData", "fixedColumns", "rowReorder"];
 const KNOWN_OPTS = ["isScroll", "scrollY", "scrollX", "info", "destroy", "retrieve", "searching",
   "paging", "reload", "order", "responsive", "lengthMenu", "pageLength", "layout", "showNoData",
   "fixedColumns", "rowReorder", "classSearch", "enableRowSelection","cardContainer", "cardSelector", "cardHandle"];
-const _KNOWN_COL = ["id", "title", "data", "render", "orderable", "className", "hidden",
-  "alignRight", "sortData", "isLineClamp", "responsivePriority"];
 const KNOWN_COL = ["id", "title", "data", "render", "header", "orderable", "className", "hidden",
   "alignRight", "align", "sortData", "isLineClamp", "responsivePriority", "type", "format", "currency",
   "formatOptions", "emptyText", "width", "minWidth", "maxWidth", "cellClass", "headerClass", "ellipsis"];
@@ -1407,7 +1246,6 @@ const IGNORED_PROPS = ["waitFilter"]; // accepted by RTankTable only
 function warnOnce(msg) {
   if (!CHECK || warned.has(msg)) return;
   warned.add(msg);
-  console.warn(`[RTableTank] ${msg}`);
   toast.add({ color: "warning", title: "RTableTank", description: msg, duration: 8000 });
 }
 
@@ -1881,7 +1719,7 @@ const columns = [
   { title: "Notes", data: "notes", format: (v, row) => `${v} (${row.id})` },           // plain text formatter
 ];
 
-Behavior (same as OCTable)
+Behavior (same as )
 className	            Effect
 all	never             collapses into the child row
 min-width	            shrinks the column to its content (width: 1px, nowrap)
