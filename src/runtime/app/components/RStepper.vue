@@ -352,6 +352,7 @@ function defaultIcon(item: RStepperItem, i: number): { ri: boolean; name: string
 </template>
 
 <style lang="scss" scoped>
+@use "sass:map";
 // ─────────────────────────────────────────────────────
 // SIZE TOKENS
 // ─────────────────────────────────────────────────────

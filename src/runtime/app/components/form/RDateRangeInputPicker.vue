@@ -408,7 +408,7 @@ const calendarUI = {
 
         <template #content>
           <div class="r-date-range-picker__popover">
-            <UCalendar
+            <RCalendar
               v-model="model"
               range
               :number-of-months="numberOfMonths"

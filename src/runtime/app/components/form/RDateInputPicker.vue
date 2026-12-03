@@ -346,18 +346,6 @@ const mergedUi = computed(() =>
 
                   <div class="rdp-pop__sep" />
 
-                  <!-- Calendar — same fix: pass raw computed value -->
-                  <!-- <UCalendar
-                    :model-value="inputValue"
-                    :min-value="rawMin"
-                    :max-value="rawMax"
-                    :ui="calendarUI"
-                    class="rdp-pop__cal p-2"
-                    @update:model-value="onCalendarUpdate"
-                  >
-       
-                  </UCalendar> -->
-                  
                   <RCalendar
                    v-model="selected"
                    :min-value="rawMin"
@@ -367,7 +355,7 @@ const mergedUi = computed(() =>
                    />
                   <!-- Footer -->
                   <div class="rdp-pop__footer">
-                    <UIcon
+                    <RIcon
                       :name="selected ? 'i-lucide-check-circle-2' : 'i-lucide-calendar'"
                       :class="selected ? 'text-[--c-success]' : 'text-[--c-muted]'"
                     />
