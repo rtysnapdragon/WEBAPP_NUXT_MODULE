@@ -798,6 +798,11 @@ async function getData(force = false) {
     // if (!alive) return null;
     if (error.value) throw error.value;
     let res = data.value;
+    const totalPath = props.api?.total;
+    if (isNotEmpty(totalPath)) {
+      const serverTotal = Number(get(res, totalPath));
+      if (Number.isFinite(serverTotal)) apiTotal.value = serverTotal;
+    }
     if (pkOnly.value) {
       const ids = res?.[props.selectAllPk];
 
@@ -815,9 +820,10 @@ async function getData(force = false) {
       listAllSelect = [];
     }
     // if (isNotEmpty(props.api?.where)) res = res?.[props.api.where];
-    if (isNotEmpty(props.api?.where)) res = res?.[props.api.where] ?? res;
+    if (isNotEmpty(props.api?.where)) res = get(res, props.api.where, res);
     emits("update:dataSrc", res);
     if (isNotEmpty(res?.dataSrc)) res = res.dataSrc;
+    if (typeof props.api?.transform === "function") res = props.api.transform(res);
     if (props.stateKey) emits("onSaveState", save(body, res ?? []));
     return res ?? [];
   } catch (e) {
@@ -937,7 +943,9 @@ watch(() => props.keyTable, async () => {
 watch(resultData, (l) => {
   if (isShowSelected.value) return;
   const r = l?.[0];
-  apiTotal.value = r ? (r.totalRecords  || r.recordCount || r.recordsCount || r.recordCounts || r.rotalRecord || l?.length|| r?.total || r?.totalElements) : 0;
+  const rowTotal = r && (r.totalRecords || r.recordCount || r.recordsCount || r.recordCounts || r.rotalRecord || r.total || r.totalElements);
+  if (rowTotal != null) apiTotal.value = Number(rowTotal);
+  else if (!api.value) apiTotal.value = l?.length ?? 0;
 });
 
 watch([total, record], () => { // keep the local page index in range after filter / add / remove
