@@ -800,7 +800,7 @@ async function getData(force = false) {
     let res = data.value;
     const totalPath = props.api?.total;
     if (isNotEmpty(totalPath)) {
-      const serverTotal = Number(get(res, totalPath));
+      const serverTotal = Number(typeof totalPath === "function" ? totalPath(res) : get(res, totalPath));
       if (Number.isFinite(serverTotal)) apiTotal.value = serverTotal;
     }
     if (pkOnly.value) {
