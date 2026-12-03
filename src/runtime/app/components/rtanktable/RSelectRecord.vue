@@ -28,7 +28,7 @@
 
     <!-- ══ MODE: Flowbite (default — keeps original look exactly) ════════ -->
     <template v-else>
-      <fwb-dropdown
+      <FwbDropdown
         placement="top"
         class="rty-popup-drop-record"
         close-inside
@@ -60,12 +60,14 @@
             <span>{{ formatNumber(item) }}</span>
           </div>
         </FwbListGroup>
-      </fwb-dropdown>
+      </FwbDropdown>
     </template>
   </div>
 </template>
 
 <script setup>
+import { FwbDropdown, FwbListGroup } from 'flowbite-vue'
+
 const model = defineModel()
 const props = defineProps({
   loading: { type: Boolean, default: false },

@@ -25,7 +25,7 @@
         <div v-if="dirty" class="rs__dirty-bar" aria-hidden="true" />
         <div class="rs-header">
           <div class="rs-header__left">
-            <RIcon v-if="icon" :name="[icon, 'rs-header__icon']" />
+            <i v-if="icon" :class="[icon, 'rs-header__icon']" aria-hidden="true" />
             <div>
               <h3 v-if="title" class="rs-header__title">{{ title }}</h3>
               <p v-if="description" class="rs-header__desc">{{ description }}</p>
