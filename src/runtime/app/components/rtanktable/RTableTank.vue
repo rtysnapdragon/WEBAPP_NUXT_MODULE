@@ -785,6 +785,9 @@ async function getData(force = false) {
     if (d) setSorting([{ id: d.id, desc: body.orderDir.toUpperCase() === "DESC" }]);
   } else if (!props.showTemplate) Object.assign(body, order());
   if (isEmpty(body.orderDir)) { delete body.orderBy; delete body.orderDir; }
+  if (typeof props.api?.transformRequest === "function") {
+    body = props.api.transformRequest(body);
+  }
 
   const sig = JSON.stringify(body); // identical request already sent → skip (search/page watchers overlap)
   if (!force && sig === lastSig) return null;
