@@ -8,7 +8,7 @@
       <template v-for="s in HEADER_SLOTS?.filter((k) => $slots[k])" :key="s" #[s]>
         <slot :name="s" />
       </template>
-    </RTableHeader>
+    </OCTableHeader>
 
     <slot name="middleTable" v-if="$slots.middleTable" />
 
