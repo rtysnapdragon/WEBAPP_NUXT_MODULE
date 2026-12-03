@@ -186,16 +186,6 @@ $pg-hover: var(--c-hover, rgba(133, 129, 127, 0.2));
   &__left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
   &__other { display: contents; }
 
-  // &__info {
-  //   display: inline-flex; align-items: baseline; gap: 6px;
-  //   padding: 6px 12px;
-  //   border-radius: 999px;
-  //   border: 1px solid $pg-border;
-  //   background: $pg-surface;
-  //   font-size: 13px;
-  //   color: $pg-muted;
-  //   white-space: nowrap;
-  // }
   &__info-count { font-weight: 700; color: $pg-text; font-variant-numeric: tabular-nums; }
   &__info-range { font-size: 12px; font-variant-numeric: tabular-nums; }
 
@@ -209,13 +199,6 @@ $pg-hover: var(--c-hover, rgba(133, 129, 127, 0.2));
   &__pager { display: block; }
   &__list { display: flex; align-items: center; gap: 6px; }
   &__label { min-width: 20px; text-align: center; }
-
-  // &__ellipsis {
-  //   display: inline-flex; align-items: center; justify-content: center;
-  //   width: $pg-size; height: $pg-size;
-  //   color: $pg-muted;
-  //   pointer-events: none;
-  // }
 
   &__ellipsis.pg__ellipsis { //custom ellipsis styling
     display: inline-flex; align-items: center; justify-content: center;
