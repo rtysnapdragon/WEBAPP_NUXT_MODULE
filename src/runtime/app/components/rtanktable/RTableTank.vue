@@ -521,11 +521,6 @@ const tableData = computed(() => {
 });
 
 // ───────────── table (headless) ─────────────
-const _features = tableFeatures({
-  rowSortingFeature, rowPaginationFeature, rowSelectionFeature, rowExpandingFeature,
-  globalFilteringFeature, columnVisibilityFeature,
-});
-
 const __features = tableFeatures({
   rowSortingFeature, rowPaginationFeature, rowSelectionFeature, rowExpandingFeature, globalFilteringFeature, columnFilteringFeature,
   columnVisibilityFeature, sortFns, filterFns,
@@ -749,35 +744,15 @@ function pageSelect(on) {
   emits("actionCheck", on ? selNow : []);
 }
 
-function __pageSelect(on) {
-  table.setRowSelection((prev) => {
-    const next = { ...prev };
-    rows.value.forEach((r) => (on ? (next[r.id] = true) : delete next[r.id]));
-    return next;
-  });
-  emits("actionCheck", on ? selNow : []);
-}
-
-function _pageSelect(on) {
-  table.setRowSelection((prev) => {
-    const next = { ...prev };
-    rows.value.forEach((r) => {
-      if (!on) delete next[r.id];
-      else if (r.getCanSelect?.() !== false) next[r.id] = true; // respect options.enableRowSelection
-    });
-    return next;
-  });
-  emits("actionCheck", on ? selNow : []);
-}
 const listAll = () => (select.value = (api.value ? listAllSelect : resultData.value) ?? []);
 
 // ───────────── persisted state (stateKey) ─────────────
 const order = () => {
   const s = sorting.value[0];
   const c = s && colDefs.value.find((d) => d.id === s.id)?.meta;
-  return { OrderBy: c?.data ?? "", OrderDir: c ? (s.desc ? "DESC" : "ASC") : "" };
+  return { rrderBy: c?.data ?? "", rrderDir: c ? (s.desc ? "DESC" : "ASC") : "" };
 };
-function save(body = { Pages: page.value, Records: record.value, Search: query.value, ...order() }, data = resultData.value) {
+function save(body = { pages: page.value, records: record.value, search: query.value, ...order() }, data = resultData.value) {
   if (isEmpty(props.stateKey)) return;
   const prev = store.data[props.stateKey] ?? {};
   const state = { ...store.data, [props.stateKey]: { ...prev, ...body, data, columns: prev.columns ?? [] } };
@@ -840,11 +815,7 @@ async function getData(force = false) {
     if ( mine.signal.aborted) return null;
     if (mine.signal.aborted) return null; // superseded by a newer request: stay silent
     lastSig = "";
-<<<<<<< HEAD
-    toast.add({ color: "error", title: `${isNotEmpty(e?.Message) ? e.Message : e}` });
-=======
     toast.add({ color: "red", title: `${isNotEmpty(e?.message) ? e.message : e}` });
->>>>>>> 910f961 (Add RTableTank and update more commponent like RConfirm RTab)
     return [];
   } finally {
     // alive &&
