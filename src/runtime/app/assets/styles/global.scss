@@ -797,37 +797,41 @@
   }
 }
 
+// ── Scrollbars: one style for every scroll area in the app ───────────────────
+// Thin, rounded, project colours (--color-w-b-4 / --color-w-b-5), transparent track.
+// Colour + shape are !important so components' older custom scrollbars follow it.
+// Width / visibility are NOT forced: components that hide their scrollbar on
+// purpose (scrollbar-width: none, display: none, height: 0) keep doing so.
+
+/* Firefox (and Chrome 121+, which uses these standard properties) */
 * {
-  scrollbar-width: auto;
-  scrollbar-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-w-b-4) transparent !important;
 }
 
+/* Chrome, Edge, Safari */
 *::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-track {
-  background: transparent;
+  background: transparent !important;
+  margin-block: 8px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: transparent;
-  border: 3px solid var(--bg-wrapper);
-  border-radius: 50px;
-}
-
-*::-webkit-scrollbar-corner {
-  background-color: transparent;
-}
-
-*:hover::-webkit-scrollbar-thumb {
-  background-color: var(--color-w-b-4) !important;
+  background: var(--color-w-b-4) !important;
+  border: none !important;
+  border-radius: 10px !important;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  // background-color: var(--color-w-b-3) !important;
-  background-color: var(--color-w-b-4) !important;
+  background: var(--color-w-b-5) !important;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent !important;
 }
 
 .sidebar-scroll {
@@ -855,8 +859,7 @@
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  // background-color: var(--color-w-b-2) !important;
-  background-color: var(--color-w-b-4) !important;
+  background-color: var(--color-w-b-5) !important; // project hover colour (see global scrollbars above)
 }
 
 *.rty-scroll{

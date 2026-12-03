@@ -6,9 +6,14 @@ export default (path, isWeb) => {
   const tmpServer = useCookie("tmp_server").value;
   const tmpWebServer = useCookie("tmp_web_server").value;
 
-  if (path.toLowerCase().startsWith("http")) return path;
+  // Already complete: absolute http(s), local object URLs (file previews), inline data
+  if (/^(https?:|blob:|data:)/i.test(path)) return path;
 
   if (!path.startsWith("/")) path = `/${path}`;
+
+  // Uploaded files (/uploads/...) are always served by the API, never by the
+  // public web site — even when the caller (RImage / RAvatar) asks for isWeb.
+  if (/^\/uploads\//i.test(path)) isWeb = false;
 
   let server = isWeb
     ? isNotEmpty(tmpWebServer) ? tmpWebServer : config.webUrl

@@ -187,9 +187,21 @@ const hasContent = computed(() =>
 
       <!-- Heading (icon + title) -->
       <div
-        v-if="(iconComputed || titleComputed || $slots.icon || $slots.title) && !resolvedLeftTemplate"
+        v-if="(resolvedShowBack || iconComputed || titleComputed || $slots.icon || $slots.title) && !resolvedLeftTemplate"
         class="rbc-heading"
       >
+        <!-- Back button: same row as the icon + title, on the left -->
+        <template v-if="resolvedShowBack">
+          <RTooltip v-if="resolvedBackTooltip" :text="resolvedBackTooltip">
+            <button class="rbc-back-button" type="button" :aria-label="resolvedBackTooltip" @click="handleBack">
+              <i class="ri-arrow-left-s-line" />
+            </button>
+          </RTooltip>
+          <button v-else class="rbc-back-button" type="button" aria-label="Back" @click="handleBack">
+            <i class="ri-arrow-left-s-line" />
+          </button>
+        </template>
+
         <slot name="icon">
           <span v-if="iconComputed" class="rbc-icon-badge">
             <UIcon :name="iconComputed" class="rbc-icon" />
@@ -213,25 +225,6 @@ const hasContent = computed(() =>
 
       <!-- Breadcrumb -->
       <div class="rbc-breadcrumb">
-        <!-- Back button -->
-        <template v-if="resolvedShowBack">
-          <RTooltip
-            v-if="resolvedBackTooltip"
-            :text="resolvedBackTooltip"
-          >
-            <button class="rbc-separator text-[var(--c-text)] rbc-back-button cursor-pointer pr-2" type="button" @click="handleBack">
-              <i class="ri-arrow-left-s-line" />
-            </button>
-          </RTooltip>
-
-          <UButton
-            v-else
-            icon="i-lucide-arrow-left"
-            color="neutral"
-            variant="ghost"
-            @click="handleBack"
-          />
-        </template>
 
         <!-- Left-side popover button — its content is a template (functional
              component) supplied entirely through breadCrumb state, so a page
@@ -395,7 +388,7 @@ const hasContent = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  // margin-bottom: 4px;      /* sits just above the title inside RPageHeader */
+  /* margin-bottom: 4px;      /* sits just above the title inside RPageHeader * / */
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -421,6 +414,25 @@ const hasContent = computed(() =>
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+/* back arrow at the start of the title row */
+.rbc-back-button {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 1.375rem;
+  color: var(--c-text);
+  cursor: pointer;
+  transition: background var(--t-fast, 0.2s);
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-surface) 88%, var(--c-text));
+  }
 }
 
 .rbc-icon-badge {

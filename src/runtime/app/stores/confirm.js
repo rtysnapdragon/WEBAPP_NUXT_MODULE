@@ -45,13 +45,12 @@ export const useConfirmStore = defineStore( 'ConfirmStore', {
 
         try {
           this.loading = true
-          
           await this.confirm.onConfirm()
-
-          await this.confirm.onCancel()
+          // Confirmed: close. (onCancel is for the Cancel button only — it used to be
+          // called here too, which threw when absent and left the dialog open.)
           this.hide()
         } catch (error) {
-          this.loading = false
+          this.loading = false // stay open so the user can retry or cancel
           throw error
         }
       }

@@ -150,14 +150,14 @@ function onCloseModal() {
   max-width: calc(100vw - 2rem);
   max-height: calc(100dvh - 4rem);
   overflow: hidden;
-  background: var(--bg-wrapper, var(--c-surface));
+  background: var(--c-surface); /* content colour — same as the cards, drawers and sliders */
   color: var(--c-text);
   font-family: var(--font-400, var(--font-fallback));
   border: 0;
-  border-radius: var(--r-xl);
-  box-shadow: none; // kills Tailwind ring/shadow defaults
+  border-radius: var(--radius-lg, 20px);
+  box-shadow: none; /* kills Tailwind ring/shadow defaults */
 
-  // kills default divide-y between header/body/footer
+  /* kills default divide-y between header/body/footer */
   > * { border-width: 0; }
 
   &--fullscreen {
@@ -170,13 +170,13 @@ function onCloseModal() {
 }
 
 /* ── UModal slots ── */
-.rm-ui-header { padding: 0; min-height: 0; flex-shrink: 0;border-bottom: 1px solid var(--c-border); }
+.rm-ui-header { padding: 0; min-height: 0; flex-shrink: 0; border-bottom: none; } /* no divider lines */
 
 .rm-ui-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  min-height: 0; // lets .rm-body scroll — replaces the old JS height measuring
+  min-height: 0; /* lets .rm-body scroll — replaces the old JS height measuring */
   padding: 0;
   overflow: hidden;
 }
@@ -184,7 +184,7 @@ function onCloseModal() {
 .rm-ui-footer {
   flex-shrink: 0;
   padding: 0;
-  border-top: 1px solid var(--c-border);
+  border-top: none;
 }
 
 /* ── Header ── */
@@ -240,16 +240,13 @@ function onCloseModal() {
   height: 30px;
   font-size: 16px;
   color: var(--c-muted);
-  background: transparent;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-full);
+  background: none;
+  border: none;
   cursor: pointer;
-  transition:
-    background var(--t-fast) var(--ease-out),
-    border-color var(--t-fast) var(--ease-out),
-    color var(--t-fast) var(--ease-out);
+  transition: color var(--t-fast) var(--ease-out);
 
-  &:hover { background: var(--c-hover); border-color: var(--c-accent); color: var(--c-accent); }
+  /* icon only: hover just darkens the icon */
+  &:hover { color: var(--c-text); }
 }
 
 /* ── Body / Footer content ── */
@@ -257,7 +254,7 @@ function onCloseModal() {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sp-2) var(--sp-5);
+  padding: 0 var(--sp-5); /* header and footer give the 16px frame */
   font-size: 13px;
   color: var(--c-text);
 }
@@ -269,7 +266,7 @@ function onCloseModal() {
   gap: var(--sp-2);
   width: 100%;
   min-height: 56px;
-  padding: var(--sp-3) var(--sp-5);
+  padding: var(--sp-4) var(--sp-5);
 }
 
 /* ── Mobile ── */

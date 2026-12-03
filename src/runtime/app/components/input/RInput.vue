@@ -304,7 +304,7 @@ defineExpose({
   No !important: Tailwind 4 utilities live in @layer; unlayered SFC CSS always wins.
 -->
 <style lang="scss">
-// ── Layout ──
+/* ── Layout ── */
 .rinp-wrap {
   display: flex;
   align-items: center;
@@ -319,10 +319,10 @@ defineExpose({
   flex: 1;
   min-width: 0;
 
-  &--floating { padding-top: 10px; } // room for the raised label
+  &--floating { padding-top: 10px; } /* room for the raised label */
 }
 
-// ── Input ──
+/* ── Input ── */
 .r-inp {
   width: 100%;
   height: 38px;
@@ -333,9 +333,9 @@ defineExpose({
   font-size: 13px;
   color: var(--c-text);
   background: transparent;
-  border: 1px solid var(--color-w-b-4);
+  border: 1px solid var(--border-table); /* same colour as the table row lines */
   border-radius: var(--r-md);
-  box-shadow: none; // also kills Nuxt UI's ring-based variants
+  box-shadow: none; /* also kills Nuxt UI's ring-based variants */
   outline: none;
   transition: border-color var(--t-fast) var(--ease-in-out), box-shadow var(--t-fast) var(--ease-in-out);
 
@@ -353,7 +353,7 @@ defineExpose({
     cursor: not-allowed;
   }
 
-  // keep transparent background + theme text colour on browser autofill
+  /* keep transparent background + theme text colour on browser autofill */
   &:-webkit-autofill,
   &:-webkit-autofill:hover,
   &:-webkit-autofill:focus {
@@ -362,7 +362,7 @@ defineExpose({
     transition: background-color 99999s ease-in-out 0s;
   }
 
-  // number spinners / Edge reveal
+  /* number spinners / Edge reveal */
   &::-webkit-outer-spin-button,
   &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   &[type='number'] { -moz-appearance: textfield; appearance: textfield; }
@@ -388,7 +388,7 @@ defineExpose({
   color: var(--c-muted);
 }
 
-// AI states (declared after .r-inp so they win on equal specificity)
+/* AI states (declared after .r-inp so they win on equal specificity) */
 .rinp-input--ai-typing .r-inp {
   border-color: var(--c-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 12%, transparent);
@@ -400,9 +400,9 @@ defineExpose({
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-success) 12%, transparent);
 }
 
-// ── Floating label ──
-// The label is a sibling of UInput's root, so `input:focus ~ label` can never match;
-// :focus-within on the field is what drives the raise-on-focus.
+/* ── Floating label ── */
+/* The label is a sibling of UInput's root, so `input:focus ~ label` can never match; */
+/* :focus-within on the field is what drives the raise-on-focus. */
 .rinp-float-label {
   position: absolute;
   top: 50%;
@@ -434,7 +434,7 @@ defineExpose({
   }
 }
 
-// ── PinInput ──
+/* ── PinInput ── */
 .rinp-pin__cell {
   width: 32px;
   height: 32px;
@@ -443,7 +443,7 @@ defineExpose({
   text-align: center;
   color: var(--c-text);
   background: transparent;
-  border: 1px solid var(--color-w-b-4);
+  border: 1px solid var(--border-table); /* same colour as the table row lines */
   border-radius: var(--r-sm);
   box-shadow: none;
   outline: none;
@@ -462,7 +462,7 @@ defineExpose({
 
 .rinp-pin__sep { color: var(--c-muted); }
 
-// ── AI button ──
+/* ── AI button ── */
 .rinp-ai {
   display: flex;
   align-items: center;
@@ -566,7 +566,7 @@ defineExpose({
   to { transform: rotate(360deg); }
 }
 
-// ── AI error ──
+/* ── AI error ── */
 .rinp-ai-error {
   display: flex;
   align-items: center;

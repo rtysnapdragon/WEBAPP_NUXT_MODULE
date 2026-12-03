@@ -768,7 +768,7 @@ const ui = computed(() => {
     group:'ui_rselect_group',
     empty:'',
     item:'ui_rselect_item',
-    input:'!px-2.5 !py-2.5',
+    input:'ui_rselect_search',
     ring: "",
     rounded: "",
     itemLabel: 'truncate',
@@ -824,26 +824,58 @@ function fnGenerateTextSubLabel(data, template) {
 </script>
 
 <style lang="scss">
-.ui-select-base { // work
+.ui-select-base { /* work */
   width: 100%;
   min-width: fit-content !important;
   display: flex;
   justify-content: start;
   align-items: center !important;
 
-//  display: flex !important; 
-//   flex-direction: row !important;
-//   justify-content: start !important;
-//   align-items: center !important; 
-//   overflow: hidden !important;
+/* display: flex !important; */
+/* flex-direction: row !important; */
+/* justify-content: start !important; */
+/* align-items: center !important; */
+/* overflow: hidden !important; */
 }
 
-// .truncated-select{
-//   padding-top: 7px !important;
-// }
+/* .truncated-select{ */
+/* padding-top: 7px !important; */
+/* } */
 
-.ui_rselect_content{
-  background: var(--bg-wrapper);
+/* dropdown popup: content surface + soft shadow, no ring (same as the table-header popups) */
+.ui_rselect_content.ui_rselect_content {
+  background: var(--c-surface) !important;
+  border: none;
+  --tw-ring-shadow: 0 0 #0000;
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.12),
+    0 2px 6px rgb(0 0 0 / 0.06);
+}
+
+/* search box inside the popup: 8px of space around it, framed like the other inputs */
+.ui_rselect_search.ui_rselect_search {
+  padding: var(--sp-2, 8px) !important;
+  border-bottom: none !important;
+
+  input {
+    height: 36px;
+    padding-inline-end: 12px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--border-table);
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000;
+
+    &:focus {
+      border-color: var(--c-accent);
+    }
+  }
+}
+
+.dark .ui_rselect_content.ui_rselect_content {
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 0.5),
+    0 2px 6px rgb(0 0 0 / 0.3);
 }
 
 .ui_rselect_trailing{
@@ -886,9 +918,9 @@ function fnGenerateTextSubLabel(data, template) {
 
   button {
     cursor: pointer;
-    height: 38px !important; // This line determines the height
+    height: 38px !important; /* This line determines the height */
     box-shadow: unset !important;
-    border: 1px solid var(--color-w-b-4);
+    border: 1px solid var(--border-table); /* same colour as the table row lines */
     border-radius: 10px !important;
     
     &:focus {
@@ -921,10 +953,10 @@ function fnGenerateTextSubLabel(data, template) {
     button {
       border: 1px solid transparent;
 
-      //background: var(--bg-wrapper) !important;
+      /* background: var(--bg-wrapper) !important; */
       &:focus {
         border: 1px solid transparent;
-        //background: var(--bg-wrapper) !important;
+        /* background: var(--bg-wrapper) !important; */
       }
     }
   }
@@ -953,7 +985,7 @@ function fnGenerateTextSubLabel(data, template) {
   }
 
   ul {
-    background: var(--bg-content) !important;
+    background: var(--c-surface) !important;
     border-radius: 8px;
     --tw-ring-color: var(--color-w-b-4) !important;
     animation: ani-bottom 0.25s ease-in-out;
@@ -988,7 +1020,7 @@ function fnGenerateTextSubLabel(data, template) {
       border-radius: 50px;
     }
 
-    // hover
+    /* hover */
     &::-webkit-scrollbar-thumb:hover {
       background-color: var(--color-w-b-3) !important;
     }
@@ -996,25 +1028,22 @@ function fnGenerateTextSubLabel(data, template) {
     input {
       background: var(--bg-content) !important;
       padding: 10px 16px;
-      border-color: var(--color-w-b-4) !important;
+      border-color: var(--border-table) !important;
 
       &:focus {
-        border-bottom: 1px solid var(--color-w-b-4) !important;
+        border-bottom: 1px solid var(--border-table) !important;
       }
     }
 
     li {
-      //padding: 8px 14px;
+      /* padding: 8px 14px; */
       border-radius: 10px;
       cursor: pointer;
 
-      &.bg-gray-100 {
-        background: var(--bg-wrapper) !important;
-      }
-
+      /* active / hovered option: subtle tint of the surface (was a leftover `blue`) */
+      &.bg-gray-100,
       &:hover {
-        background: blue !important;
-        // background: var(--bg-wrapper) !important;
+        background: color-mix(in srgb, var(--c-surface) 92%, var(--c-text)) !important;
       }
 
       .select-clear-container {
@@ -1025,7 +1054,7 @@ function fnGenerateTextSubLabel(data, template) {
         width: 100% !important;
       }
 
-      //  flex items-center opacity-[0.6] text-[12px] py-2 px-3.5 !w-full
+      /* flex items-center opacity-[0.6] text-[12px] py-2 px-3.5 !w-full */
     }
   }
 
@@ -1051,9 +1080,9 @@ function fnGenerateTextSubLabel(data, template) {
         transition: 0.25s ease-in-out;
         color: var(--r-c-red);
 
-        // &:hover {
-        //   color: var(--color-primary);
-        // }
+        /* &:hover { */
+        /* color: var(--color-primary); */
+        /* } */
       }
     }
   }
@@ -1089,9 +1118,9 @@ function fnGenerateTextSubLabel(data, template) {
 }
 
 .ui_rselect_arrow{
-  // .ui_rselect_base[aria-expanded="true"] .ri-chevron-down::before{
-  //   content: "\e984" !important;
-  // }
+  /* .ui_rselect_base[aria-expanded="true"] .ri-chevron-down::before{ */
+  /* content: "\e984" !important; */
+  /* } */
 
   background-color: var(--c-bg);
   color: var(--c-text);
@@ -1100,6 +1129,6 @@ function fnGenerateTextSubLabel(data, template) {
   display: flex;
   align-items: center;
   justify-content: center;
-  // padding: 30px;
+  /* padding: 30px; */
 }
 </style>

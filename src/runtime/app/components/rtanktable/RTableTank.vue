@@ -1,8 +1,9 @@
 <template>
-  <div class="rt-wrapper" ref="refWrap" :class="{ 'is-mobile': screen.isMobile }">
+  <div class="rt-wrapper" ref="refWrap" :class="{ 'is-mobile': screen.isMobile, 'rt-fill': opts.fill }">
     <slot name="headerTable" v-if="$slots.headerTable" />
 
     <OCTableHeader :options="opts" v-model:selected="record" v-model:searching="searching"
+      v-model:select-on="selectOn" :can-select="!!selectedPk"
       @search-table="searchTable(searching)" @clear-search="clearSearch" @reload="fnReload">
       <template v-for="s in HEADER_SLOTS?.filter((k) => $slots[k])" :key="s" #[s]>
         <slot :name="s" />
@@ -18,7 +19,8 @@
         <RLoading :loading="true" />
       </div>
       <div class="rt-card-scroll" ref="refCardScroll" v-if="!$slots.loading || !loading">
-        <slot name="template" v-bind="[dataTemplate]" />
+        <!-- `data` = the rows (after search / paging); `0` kept for older #template="[data]" users -->
+        <slot name="template" v-bind="{ data: dataTemplate, 0: dataTemplate }" />
       </div>
       <div class="flex justify-center items-center absolute top-0 w-full h-full"
         v-if="!dataTemplate?.length && !loading && opts.showNoData">
@@ -32,7 +34,8 @@
     </div>
 
     <!-- selection buttons -->
-    <div class="flex flex-wrap gap-1.5 pt-2.5 sticky" v-if="hasBtns">
+    <!-- only while rows are selected (or the "selected" view is on), so it is not mistaken for filter chips -->
+    <div class="rt-select-bar" v-if="hasBtns && (sel?.length || isShowSelected)">
       <div class="rt-btn" :class="{ active: isShowSelected }" @click="isShowSelected = !isShowSelected">
         <i class="ri-function-fill"></i><span>{{ $t("selected") }}: {{ sel?.length }}</span>
       </div>
@@ -42,7 +45,7 @@
       <div class="rt-btn"  v-if="selectAllPk || !api" @click="listAll">
         <i class="ri-checkbox-circle-fill"></i><span>{{ $t("select_all") }}: {{ total }}</span>
       </div>
-      <div class="rt-btn" @click="select = []">
+      <div class="rt-btn" @click="clearSelection">
         <i class="ri-close-circle-fill"></i><span>{{ $t("clear_all") }}</span>
       </div>
     </div>
@@ -293,7 +296,9 @@ const api = computed(() => {
   const a = typeof props.api === "string" ? { url: props.api, method: "get" } : props.api;
   return { url: getUrl(a.url), method: a.method, filter: a.filter };
 });
-const hasCheck = computed(() => !!props.selectedPk);
+// options.selectToggle: checkboxes stay hidden until the header "select" button turns them on
+const selectOn = ref(false);
+const hasCheck = computed(() => !!props.selectedPk && (!opts.value.selectToggle || selectOn.value));
 const pkOnly = computed(() => !!props.selectAllPk && !!api.value); // select holds pks, not records
 // const hasBtns = computed(() => !props.hideGroupBtnSelect && (!!props.selectAllPk || (hasCheck.value && !api.value)));
 const hasBtns = computed(() => !props.hideGroupBtnSelect && (!!props.selectAllPk || (hasCheck.value && !api.value)));
@@ -410,6 +415,13 @@ const initSort = () => { //Counting indexes is fragile, as this bug shows. Make 
 const searching = ref(""); // header input (live)
 const query = ref(""); // committed search
 const isShowSelected = ref(false);
+// Clear the selection and tell the page (actionCheck otherwise only fires on checkbox clicks)
+function clearSelection() {
+  isShowSelected.value = false;
+  select.value = [];
+  emits("actionCheck", []);
+}
+watch(selectOn, (on) => { if (!on) clearSelection(); }); // leaving select mode drops the selection
 const apiTotal = ref(0);
 const collapsed = ref([]);
 const measuring = ref(false);
@@ -811,7 +823,7 @@ async function searchTable(s) {
   if (api.value) await load();
   else { table.setGlobalFilter(query.value || undefined); save(); }
 }
-// function clearSearch() { searching.value = ""; searchTable(""); }
+function clearSearch() { searching.value = ""; searchTable(""); }
 // live search: debounced, no Enter needed
 const runSearch = debounce((s) => {
   if ((s ?? "") !== query.value) searchTable(s);
@@ -846,11 +858,13 @@ watch(sorting, (s) => {
   api.value ? load() : save();
 });
 
+// deep: 1 → also react when the page's store edits the same array in place
+// (push / splice / items[i] = x), not only when it assigns a new array.
 watch(() => props.data, (n) => {
   if (api.value || (props.stateKey && !ready)) return;
   resultData.value = copyWith(n ?? []);
   save();
-});
+}, { deep: 1 });
 
 watch(() => props.keyTable, async () => {
   resultData.value = [];
@@ -947,6 +961,7 @@ const refTotal = ref(), refAfter1 = ref(), refAfter2 = ref();
 function fit() {
   const wrap = refWrap.value;
   if (!wrap || !opts.value.isScroll) return; // isScroll=false → page scrolls with the table
+  if (opts.value.fill) return; // fill=true → CSS flex sizes the table to its parent (see .rt-fill)
   const desk = window.innerWidth > props.minWidth;
   const minH = `${opts.value.scrollY ?? 400}px`;
   const paged = opts.value.paging || opts.value.info;
@@ -974,6 +989,24 @@ function fit() {
   set(body, window.innerHeight - (body.getBoundingClientRect().top + (inContent ? 38 : 18) + extra + 15), "400px");
 }
 
+// ───────────── options.autoRows (with fill): page size = rows that fit the card ─────────────
+let rowH = 48; // estimate until a real row has rendered, then the last measured row height
+function autoRows() {
+  const body = refScroll.value;
+  // needs fill: the body height must come from the parent, not from the rows (no feedback loop)
+  if (!opts.value.autoRows || !opts.value.fill || !body || props.showTemplate) return;
+  const head = body.querySelector("thead")?.offsetHeight ?? 0;
+  rowH = body.querySelector("tbody tr.rt-row")?.offsetHeight || rowH; // empty / loading → keep last
+  const n = Math.max(1, Math.floor((body.clientHeight - head) / rowH));
+  if (n === record.value) return;
+  const first = (page.value - 1) * record.value; // keep the first visible row on screen
+  setPag({ pageIndex: Math.floor(first / n), pageSize: n });
+  if (ready) api.value ? load() : save();
+}
+const autoRowsLater = debounce(autoRows, 150);
+off.push(() => autoRowsLater.cancel());
+watch(tableData, () => nextTick(autoRows), { flush: "post" }); // re-measure once real rows exist
+
 const _refit = async () => { await recalc(); fit(); };
 const refit = async () => { if (dragging) return; await recalc(); fit(); };
 const layout = debounce(refit, 200);
@@ -992,6 +1025,9 @@ onMounted(async () => {
   //   ro.observe(refContainer.value);
     const target = refContainer.value;
     if (target instanceof Element) { ro.observe(target); }
+  const roRows = new ResizeObserver(() => autoRowsLater()); // body height → rows per page
+  if (opts.value.autoRows && refScroll.value) roRows.observe(refScroll.value);
+  off.push(() => roRows.disconnect());
   const close = () => (msOpen.value = null);
   document.addEventListener("click", close);
   window.addEventListener("resize", layout);
@@ -1002,7 +1038,9 @@ onMounted(async () => {
     layout.cancel();
     ctl?.abort();
   });
+  autoRows();        // size the first page before the first request
   await boot();
+  autoRows();
   console.log("[RTableTank] after boot", {
     resultData: resultData.value.length, tableRows: table.getRowModel().rows.length, total: total.value,
   });
@@ -1281,7 +1319,7 @@ const inst = getCurrentInstance();
 
 const _KNOWN_OPTS = ["isScroll", "scrollX", "info", "searching", "paging", "reload", "order",
   "lengthMenu", "pageLength", "showNoData", "fixedColumns", "rowReorder"];
-const KNOWN_OPTS = ["isScroll", "scrollY", "scrollX", "info", "destroy", "retrieve", "searching",
+const KNOWN_OPTS = ["fill", "autoRows", "selectToggle", "isScroll", "scrollY", "scrollX", "info", "destroy", "retrieve", "searching",
   "paging", "reload", "order", "responsive", "lengthMenu", "pageLength", "layout", "showNoData",
   "fixedColumns", "rowReorder", "classSearch", "enableRowSelection","cardContainer", "cardSelector", "cardHandle"];
 const _KNOWN_COL = ["id", "title", "data", "render", "orderable", "className", "hidden",
@@ -1656,10 +1694,13 @@ function checkColumns() {
       });
     }
 
-    if (c.data && row0 && typeof row0 === "object" && get(row0, c.data) === undefined) warnOnce(tBy({
-      km: `${at}: រកមិនឃើញ \`data\` "${c.data}" នៅលើជួរដេកទីមួយទេ។`,
-      en: `${at}: \`data\` "${c.data}" was not found on the first row.`,
-      zh: `${at}：在第一行中未找到 \`data\` "${c.data}"。`,
+    // A field missing on one row is normal (APIs omit null fields); only a field that is
+    // missing on every loaded row points to a wrong `data` name.
+    const rows = resultData.value.filter((r) => r && typeof r === "object");
+    if (c.data && row0 && rows.length && rows.every((r) => get(r, c.data) === undefined)) warnOnce(tBy({
+      km: `${at}: រកមិនឃើញ \`data\` "${c.data}" នៅលើជួរដេកណាមួយទេ។`,
+      en: `${at}: \`data\` "${c.data}" was not found on any row.`,
+      zh: `${at}：在任何一行中都未找到 \`data\` "${c.data}"。`,
     }));
   });
 }
@@ -1821,36 +1862,44 @@ $bd: 1px solid var(--border-table);
     cursor: grab;
     &.disabled { cursor: not-allowed; opacity: 0.4; }
   }
-  // .rt-table td.oc-drag-col {
-  //   white-space: nowrap;
-  //   width: 1px;
-  //   padding: 8px 10px;
+  /* .rt-table td.oc-drag-col { */
+  /* white-space: nowrap; */
+  /* width: 1px; */
+  /* padding: 8px 10px; */
 
-  //   .rt-expand { margin-right: 4px; }
-  // }
+  /* .rt-expand { margin-right: 4px; } */
+  /* } */
 
-  // .rt-table tbody tr.rt-draggable { cursor: grab; 
-  //   // user-select: none; 
-  // }
-  // .rt-table tbody tr.rt-chosen { cursor: grabbing; }
-  // .rt-table tbody tr.rt-ghost > td {
-  //   background: color-mix(in srgb, var(--color-primary) 12%, transparent) !important;
-  //   opacity: 0.7;
-  // }
+  /* .rt-table tbody tr.rt-draggable { cursor: grab; */
+  /* // user-select: none; */
+  /* } */
+  /* .rt-table tbody tr.rt-chosen { cursor: grabbing; } */
+  /* .rt-table tbody tr.rt-ghost > td { */
+  /* background: color-mix(in srgb, var(--color-primary) 12%, transparent) !important; */
+  /* opacity: 0.7; */
+  /* } */
 
   .rt-table tbody tr.rt-draggable { cursor: grab; }
   .rt-table tbody tr.rt-draggable button,
   .rt-table tbody tr.rt-draggable a,
-  .rt-table tbody tr.rt-draggable input { cursor: pointer; }   // controls keep the normal pointer
+  .rt-table tbody tr.rt-draggable input { cursor: pointer; }   /* controls keep the normal pointer */
   .rt-table tbody tr.rt-chosen,
   .rt-table tbody tr.rt-chosen * { cursor: grabbing !important; }
 
-  .rt-table td.rt-ellipsis { overflow: hidden; text-overflow: ellipsis; } // Allow auto isLineClamp to open if until truncated happen
+  .rt-table td.rt-ellipsis { overflow: hidden; text-overflow: ellipsis; } /* Allow auto isLineClamp to open if until truncated happen */
 
-  .rt-card-sortable > * { cursor: grab; } // card recorder
+  .rt-card-sortable > * { cursor: grab; } /* card recorder */
   .rt-card-sortable > .rt-chosen,
   .rt-card-sortable > .rt-chosen * { cursor: grabbing !important; }
   .rt-card-sortable > .rt-ghost { opacity: 0.5; outline: 2px dashed var(--color-primary); }
+
+  /* row-selection bar (Selected / Select all / Clear) between the header and the table */
+  .rt-select-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2, 8px);
+    padding-top: var(--sp-3, 12px);
+  }
 
   .rt-btn {
     display: flex;
@@ -1874,7 +1923,7 @@ $bd: 1px solid var(--border-table);
 
   .rt-card {
     position: relative;
-    margin-top: 14px;
+    margin-top: var(--sp-3, 12px);
     height: 100%;
     overflow: auto;
 
@@ -1892,6 +1941,65 @@ $bd: 1px solid var(--border-table);
     border-radius: 10px;
   }
 
+  /* options.fill: grow into the parent's remaining height instead of the JS-measured height in fit(). */
+  /* The parent must be a flex column with a set height (RWrapperPage is). */
+  /* The table list is the card (toolbar above and pagination below sit on the page): */
+  /* same surface, radius and padding as RContent. */
+  &.rt-fill {
+    --rt-bg: var(--c-surface);
+    --rt-page: var(--c-bg);
+    flex: 1;
+    min-height: 0;
+    height: auto;
+
+    .rt-container {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      padding: var(--sp-5, 20px);
+      border-radius: var(--radius-lg, 20px);
+
+      @media (max-width: 768px) {
+        padding: var(--sp-3, 12px);
+      }
+    }
+
+    .rt-scroll {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+
+    .rt-footer {
+      flex-shrink: 0;
+    }
+
+    /* Card mode (showTemplate): the template area is the card and scrolls inside */
+    .rt-card {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: var(--sp-5, 20px);
+      border-radius: var(--radius-lg, 20px);
+      background: var(--rt-bg);
+
+      @media (max-width: 768px) {
+        padding: var(--sp-3, 12px);
+      }
+
+      .rt-card-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+      }
+    }
+  }
+
   .rt-footer.rt-sticky {
     position: sticky;
     bottom: 0;
@@ -1899,13 +2007,13 @@ $bd: 1px solid var(--border-table);
     background: var(--rt-page);
   }
 
-  // ── container ──
+  /* ── container ── */
   .rt-container {
     position: relative;
     width: 100%;
     height: 100%;
     box-sizing: border-box;
-    margin-top: 14px;
+    margin-top: var(--sp-3, 12px);
     padding: 12px 10px 10px;
     background: var(--rt-bg);
     border-radius: 10px;
@@ -1934,14 +2042,14 @@ $bd: 1px solid var(--border-table);
     &::-webkit-scrollbar-thumb:hover { background: var(--color-w-b-3); }
   }
 
-  // new
-  .rt-scroll { overflow-x: hidden; overflow-y: auto; }        // never scroll sideways...
-  &.is-mobile .rt-scroll { overflow-x: auto; }                // ...except on mobile
-  .no-scroll-table .rt-scroll { overflow: visible; height: auto; } // keep this rule after the two above
-  //----
-  .no-scroll-table .rt-scroll { overflow: visible; height: auto; } // sticky header follows the page
+  /* new */
+  .rt-scroll { overflow-x: hidden; overflow-y: auto; }        /* never scroll sideways... */
+  &.is-mobile .rt-scroll { overflow-x: auto; }                /* ...except on mobile */
+  .no-scroll-table .rt-scroll { overflow: visible; height: auto; } /* keep this rule after the two above */
+  /* ---- */
+  .no-scroll-table .rt-scroll { overflow: visible; height: auto; } /* sticky header follows the page */
 
-  // ── table ──
+  /* ── table ── */
   .rt-table {
     width: 100%;
     border-collapse: separate;
@@ -1988,19 +2096,19 @@ $bd: 1px solid var(--border-table);
     th[style*="sticky"] { z-index: 3; }
 
     .min-width { width: 1px !important; white-space: nowrap; }
-    // .oc-checkbox-col { padding: 8px 10px !important; input { margin: 0 !important; } }
+    /* .oc-checkbox-col { padding: 8px 10px !important; input { margin: 0 !important; } } */
     .td-collapse { padding: 4px 8px !important; }
     &:not(.collapsed) .td-collapse { padding: 0 !important; }
     tr.rt-empty td { text-align: center; padding: 20px 10px; }
     .rt-clamp { cursor: default; }
 
-    // inside .rt-table
+    /* inside .rt-table */
     tr.rt-empty td { padding: 0; border-bottom: 0; text-align: center; }
     tr.rt-empty td { padding: 0; border-bottom: 0; text-align: center; }
-    // tbody tr.rt-empty:hover > td { background: transparent; }
+    /* tbody tr.rt-empty:hover > td { background: transparent; } */
   }
 
-  // sort arrows
+  /* sort arrows */
   .rt-order {
     position: absolute;
     right: 12px;
@@ -2015,7 +2123,7 @@ $bd: 1px solid var(--border-table);
     &.asc i:first-child, &.desc i:last-child { opacity: 0.9; }
   }
 
-  // // expand / collapse control
+  /* // expand / collapse control */
   .rt-expand {
     display: inline-flex;
     align-items: center;
@@ -2039,13 +2147,13 @@ $bd: 1px solid var(--border-table);
     transform: translateY(-50%);
     display: inline-flex;
   }
-  // dedicated control column (checkbox tables) keeps the inline layout
+  /* dedicated control column (checkbox tables) keeps the inline layout */
   .rt-table td.td-collapse .rt-expand-wrap {
     position: static;
     transform: none;
   }
 
-  // child row (collapsed columns)
+  /* child row (collapsed columns) */
   .rt-table tr.child td.child {
     padding: 0 10px;
     white-space: normal;
@@ -2053,7 +2161,7 @@ $bd: 1px solid var(--border-table);
     ul.dtr-details {
       position: relative;
       display: grid;
-      grid-template-columns: max-content max-content minmax(0, 1fr); // title | colon | data
+      grid-template-columns: max-content max-content minmax(0, 1fr); /* title | colon | data */
       column-gap: 10px;
       width: 100%;
       margin: 0;
@@ -2073,20 +2181,20 @@ $bd: 1px solid var(--border-table);
 
       li {
         display: grid;
-        grid-template-columns: subgrid;   // every row shares the same column widths
+        grid-template-columns: subgrid;   /* every row shares the same column widths */
         grid-column: 1 / -1;
         align-items: center;
         padding: 4px 0;
       }
 
-      // .dtr-title {
-      //   font-weight: 400;
-      //   color: var(--color-w-b-2);
-      //   white-space: nowrap;
-      //   .multi-sort-wrapper { display: none; }
+      /* .dtr-title { */
+      /* font-weight: 400; */
+      /* color: var(--color-w-b-2); */
+      /* white-space: nowrap; */
+      /* .multi-sort-wrapper { display: none; } */
 
-      //   // &::after { content: ":"; position: absolute; right: -4px; }
-      // }
+      /* // &::after { content: ":"; position: absolute; right: -4px; } */
+      /* } */
       .dtr-title {
         position: static;
         min-width: 0;
@@ -2096,7 +2204,7 @@ $bd: 1px solid var(--border-table);
         white-space: nowrap;
 
         &::before,
-        &::after { content: none !important; }   // blocks the legacy ":" from any stylesheet
+        &::after { content: none !important; }   /* blocks the legacy ":" from any stylesheet */
 
         .multi-sort-wrapper { display: none; }
       }
@@ -2125,7 +2233,7 @@ $bd: 1px solid var(--border-table);
     }
   }
 
-  // multi sort
+  /* multi sort */
   .multi-sort-wrapper {
     display: inline-flex;
     align-items: center;
@@ -2176,26 +2284,26 @@ $bd: 1px solid var(--border-table);
       &.icon-ordering-desc .icon-order::after { opacity: 0.6; }
     }
   }
-// ── skeleton ──
-  // .rt-skel { // old
-  //   display: block;
-  //   height: 12px;
-  //   max-width: 220px;
-  //   min-width: 28px;
-  //   border-radius: 6px;
-  //   background: linear-gradient(
-  //     90deg,
-  //     color-mix(in srgb, currentColor 8%, transparent) 25%,
-  //     color-mix(in srgb, currentColor 16%, transparent) 37%,
-  //     color-mix(in srgb, currentColor 8%, transparent) 63%
-  //   );
-  //   background-size: 400% 100%;
-  //   animation: rt-shimmer 1.4s ease infinite;
+/* ── skeleton ── */
+  /* .rt-skel { // old */
+  /* display: block; */
+  /* height: 12px; */
+  /* max-width: 220px; */
+  /* min-width: 28px; */
+  /* border-radius: 6px; */
+  /* background: linear-gradient( */
+  /* 90deg, */
+  /* color-mix(in srgb, currentColor 8%, transparent) 25%, */
+  /* color-mix(in srgb, currentColor 16%, transparent) 37%, */
+  /* color-mix(in srgb, currentColor 8%, transparent) 63% */
+  /* ); */
+  /* background-size: 400% 100%; */
+  /* animation: rt-shimmer 1.4s ease infinite; */
 
-  //   &.rt-skel-box { width: 15px; min-width: 15px; height: 15px; border-radius: 4px; }
-  //   &.rt-skel-dot { width: 14px; min-width: 14px; height: 14px; border-radius: 50%; }
-  //   &.rt-skel-pill { width: 64px; height: 24px; border-radius: 8px; }
-  // }
+  /* &.rt-skel-box { width: 15px; min-width: 15px; height: 15px; border-radius: 4px; } */
+  /* &.rt-skel-dot { width: 14px; min-width: 14px; height: 14px; border-radius: 50%; } */
+  /* &.rt-skel-pill { width: 64px; height: 24px; border-radius: 8px; } */
+  /* } */
 
   .rt-table tbody tr.rt-skel-row {
     pointer-events: none;

@@ -133,10 +133,9 @@ function close() {
       <slot name="header" :close="close" />
     </template>
 
-    <!-- ── #body slot ────────────────────────────────────── -->
-    <template v-if="$slots.body" #body>
-      <slot name="body" :close="close" />
-    </template>
+    <!-- #body is NOT passed to UDrawer: the #content slot below always wins over
+         UDrawer's header/body/footer, so a #body passed here would never show.
+         It is rendered inside .rd__body instead (with the default slot). -->
 
     <!-- ── #footer slot ──────────────────────────────────── -->
     <template v-if="$slots.footer" #footer>
@@ -199,6 +198,8 @@ function close() {
     ─────────────────────────────────────────────────────── -->
         <div class="rd__body">
           <slot :close="close" />
+          <!-- pages that put their form in #body (same place as the default slot) -->
+          <slot name="body" :close="close" />
         </div>
 
         <!-- Footer ──────────────────────────────────── -->
@@ -211,11 +212,11 @@ function close() {
 </template>
 
 <style lang="scss" scoped>
-// ─────────────────────────────────────────────────────────
-// SARIKA chrome (scoped to this component's own elements)
-// ─────────────────────────────────────────────────────────
+/* ───────────────────────────────────────────────────────── */
+/* SARIKA chrome (scoped to this component's own elements) */
+/* ───────────────────────────────────────────────────────── */
 .rd {
-  display: contents; // neutral host — UDrawer controls DOM
+  display: contents; /* neutral host — UDrawer controls DOM */
 
   &__chrome-head {
     display: flex;
@@ -240,7 +241,7 @@ function close() {
     border-radius: var(--radius-md);
     background: rgba(255, 140, 66, 0.1);
     color: var(--c-accent);
-    // @include flex-center;
+    /* @include flex-center; */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -274,11 +275,11 @@ function close() {
     background: transparent;
     color: var(--c-muted);
     cursor: pointer;
-    // @include flex-center;
+    /* @include flex-center; */
     display: flex;
     align-items: center;
     justify-content: center;
-    // @include transition(fast);
+    /* @include transition(fast); */
     flex-shrink: 0;
     font-size: 1rem;
 
@@ -312,14 +313,14 @@ function close() {
     flex-shrink: 0;
     padding: var(--space-4) var(--space-5);
     border-top: 1px solid var(--c-border);
-    // background:   var(--c-bg) !important;
+    /* background:   var(--c-bg) !important; */
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: var(--space-2);
   }
 
-  // ── Dirty form guard UI ─────────────────────────────────
+  /* ── Dirty form guard UI ───────────────────────────────── */
   &__dirty-bar {
     height: 3px;
     background: linear-gradient(
@@ -362,14 +363,14 @@ function close() {
      Using CSS custom property --rd-size set by :style binding
 ────────────────────────────────────────────────────────── -->
 <style lang="scss">
-// ── Overlay ───────────────────────────────────────────────
+/* ── Overlay ─────────────────────────────────────────────── */
 .rd-overlay {
   background: rgba(0, 0, 0, 0.45) !important;
   backdrop-filter: blur(6px) !important;
-  // @include transition;
+  /* @include transition; */
 }
 
-// ── Content panel ─────────────────────────────────────────
+/* ── Content panel ───────────────────────────────────────── */
 .rd-content {
   background: var(--c-surface) !important;
   font-family: var(--font-fallback) !important;
@@ -377,51 +378,51 @@ function close() {
   flex-direction: column !important;
   overflow: hidden !important;
 
-  // Transition
+  /* Transition */
   transition:
     transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.3s ease !important;
 
-  // ── SIZE via CSS var (injected by :style) ──────────────
-  // left/right drawers → width
+  /* ── SIZE via CSS var (injected by :style) ────────────── */
+  /* left/right drawers → width */
   &[data-vaul-drawer-direction="left"],
   &[data-vaul-drawer-direction="right"] {
     width: var(--rd-size, 500px) !important;
     max-width: min(var(--rd-size, 500px), 95vw) !important;
   }
 
-  // top/bottom drawers → height
+  /* top/bottom drawers → height */
   &[data-vaul-drawer-direction="top"],
   &[data-vaul-drawer-direction="bottom"] {
     height: var(--rd-size, 70vh) !important;
     max-height: min(var(--rd-size, 70vh), 95dvh) !important;
   }
 
-  // Bottom drawer: rounded top corners
+  /* Bottom drawer: rounded top corners */
   &[data-vaul-drawer-direction="bottom"] {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important;
   }
 
-  // Top drawer: rounded bottom corners
+  /* Top drawer: rounded bottom corners */
   &[data-vaul-drawer-direction="top"] {
     border-radius: 0 0 var(--radius-xl) var(--radius-xl) !important;
   }
 
-  // Right drawer: rounded left corners
+  /* Right drawer: rounded left corners */
   &[data-vaul-drawer-direction="right"] {
     border-radius: var(--radius-xl) 0 0 var(--radius-xl) !important;
   }
 
-  // Left drawer: rounded right corners
+  /* Left drawer: rounded right corners */
   &[data-vaul-drawer-direction="left"] {
     border-radius: 0 var(--radius-xl) var(--radius-xl) 0 !important;
   }
 }
 
-// ── Handle ────────────────────────────────────────────────
+/* ── Handle ──────────────────────────────────────────────── */
 .rd-handle {
   cursor: grab !important;
-  // @include transition(fast);
+  /* @include transition(fast); */
 
   &::before {
     content: "" !important;
@@ -431,14 +432,14 @@ function close() {
     border-radius: 999px !important;
     background: var(--c-border) !important;
     margin: 0 auto !important;
-    // @include transition(fast);
+    /* @include transition(fast); */
   }
 
   &:hover::before {
     background: var(--c-accent) !important;
   }
 
-  // Handle padding offset
+  /* Handle padding offset */
   &[data-slot="handle"] {
     padding: 1px 0 !important;
     display: flex !important;
@@ -451,7 +452,7 @@ function close() {
   }
 }
 
-// ── Container ─────────────────────────────────────────────
+/* ── Container ───────────────────────────────────────────── */
 .rd-container {
   display: flex !important;
   flex-direction: column !important;
@@ -459,7 +460,7 @@ function close() {
   overflow: hidden !important;
 }
 
-// ── Body ──────────────────────────────────────────────────
+/* ── Body ────────────────────────────────────────────────── */
 .rd-body {
   flex: 1 !important;
   overflow-y: auto !important;
@@ -475,7 +476,7 @@ function close() {
   }
 }
 
-// ── Footer ────────────────────────────────────────────────
+/* ── Footer ──────────────────────────────────────────────── */
 .rd-footer {
   flex-shrink: 0 !important;
 }
@@ -510,7 +511,7 @@ function close() {
   top: 880px;
 }
 
-// ── Dark mode ─────────────────────────────────────────────
+/* ── Dark mode ───────────────────────────────────────────── */
 .dark {
   .rd-overlay {
     background: rgba(0, 0, 0, 0.65) !important;
@@ -524,7 +525,7 @@ function close() {
   }
 }
 
-// ── Mobile responsive (override if direction not manually set) ─────────────
+/* ── Mobile responsive (override if direction not manually set) ───────────── */
 @media (max-width: 767px) {
   .rd-content[data-vaul-drawer-direction="bottom"] {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0 !important;

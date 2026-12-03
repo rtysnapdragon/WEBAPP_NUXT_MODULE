@@ -241,10 +241,10 @@ function closed() {
 <style lang="scss" scoped>
 
 .r-slider-host {
-  // Expose token overrides as custom props so the global block can read them
+  /* Expose token overrides as custom props so the global block can read them */
   --rs-width:      v-bind("props.width ? props.width + 'px' : '420px'");
   --rs-max-width:  v-bind("props.maxWidth ? props.maxWidth + 'px' : '900px'");
-  display: contents; // host div adds zero layout impact
+  display: contents; /* host div adds zero layout impact */
 }
 </style>
 
@@ -262,18 +262,16 @@ function closed() {
   injected via the ui prop) so we never accidentally leak styles globally.
 -->
 <style lang="scss">
-// .rs-content--width-400 { width: 400px; }
-// .rs-content--width-500 { width: 500px; }
-// .rs-content--width-600 { width: 600px; }
-// .rs-content--width-700 { width: 700px; }
-// .rs-content--width-800 { width: 900px; }
+/* .rs-content--width-400 { width: 400px; } */
+/* .rs-content--width-500 { width: 500px; } */
+/* .rs-content--width-600 { width: 600px; } */
+/* .rs-content--width-700 { width: 700px; } */
+/* .rs-content--width-800 { width: 900px; } */
 
-// .r-slider-host {
-//   // Expose token overrides as custom props so the global block can read them
-//   --rs-width:      v-bind("props.width ? props.width + 'px' : '420px'");
-//   --rs-max-width:  v-bind("props.maxWidth ? props.maxWidth + 'px' : '900px'");
-//   display: contents; // host div adds zero layout impact
-// }
+/* .r-slider-host { */
+/* // Expose token overrides as custom props so the global block can read them */
+/* display: contents; // host div adds zero layout impact */
+/* } */
 /* ── dirty bar + unsaved badge ── */
 .rs__dirty-bar {
   height: 3px;
@@ -311,7 +309,7 @@ function closed() {
 
 /* ── content panel (the sliding drawer itself) ── */
 .rs-content {
-  // Layout
+  /* Layout */
   display: flex;
   flex-direction: column;
   width: v-bind('props.width ? props.width + "px" : "420px"') !important;
@@ -319,18 +317,18 @@ function closed() {
   height: 100dvh;
   min-width: 380px;
 
-  // SARIKA surface
-  background: var(--bg-c-card);
+  /* content surface — same as the table / gallery cards and RDrawer */
+  background: var(--c-surface);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   color: var(--c-text);
   border: none !important;
-  // box-shadow: var(--glass-shadow);
+  /* box-shadow: var(--glass-shadow); */
 
-  // radius token (consumed by NuxtUI internally via --ui-radius)
+  /* radius token (consumed by NuxtUI internally via --ui-radius) */
   --ui-radius: var(--r-xl);
 
-  // Zero out NuxtUI's default slot padding — we control it per-slot
+  /* Zero out NuxtUI's default slot padding — we control it per-slot */
   [data-slot="header"],
   [data-slot="body"],
   [data-slot="footer"] {
@@ -353,7 +351,7 @@ function closed() {
 .rs-ui-header {
   padding: 0 !important;
   border-bottom: 1px solid var(--r-border-card) !important;
-  // border-bottom: 1px solid var(--c-border) !important;
+  /* border-bottom: 1px solid var(--c-border) !important; */
   min-height: 0 !important;
   width: 100% !important;
   display: flex !important;
@@ -366,10 +364,10 @@ function closed() {
   min-height: 0 !important;
   min-width: 0;
   border: none !important;
-  // overflow: hidden; // scroll controlled by rs-body inside
+  /* overflow: hidden; // scroll controlled by rs-body inside */
 
-  // overflow-x: hidden !important; // scroll controlled by rs-body inside
-  // overflow-y: auto !important; // scroll controlled by rs-body inside
+  /* overflow-x: hidden !important; // scroll controlled by rs-body inside */
+  /* overflow-y: auto !important; // scroll controlled by rs-body inside */
 }
 
 .rs-ui-footer {
@@ -387,7 +385,7 @@ function closed() {
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding: 8px 15px;
+  padding: var(--sp-4, 16px) var(--sp-5, 20px);
   min-height: 64px;
   font-family: var(--font-400);
   width: 100% !important;
@@ -434,7 +432,7 @@ function closed() {
     border: none;
     background: transparent;
     color: var(--c-muted);
-    // font-size: 18px !important;
+    /* font-size: 18px !important; */
     cursor: pointer;
     flex-shrink: 0;
     padding: 0 !important;
@@ -452,28 +450,28 @@ function closed() {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 8px 15px;
-  // overflow: hidden;
+  padding: var(--sp-4, 16px) var(--sp-5, 20px);
+  /* overflow: hidden; */
 
   &--scroll {
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    padding-right: 8px !important;
-    // padding-right: calc(var(--sp-4) - 4px); // compensate for scrollbar
+    /* keep the content 20px from the edge: 20px minus the 6px scrollbar */
+    padding-right: calc(var(--sp-5, 20px) - 6px) !important;
 
-    // SARIKA scrollbar
-    // scrollbar-width: thin;
-    // scrollbar-color: var(--color-w-b-3) transparent;
+    /* SARIKA scrollbar */
+    /* scrollbar-width: thin; */
+    /* scrollbar-color: var(--color-w-b-3) transparent; */
 
-    // &::-webkit-scrollbar        { width: 4px; }
-    // &::-webkit-scrollbar-track  { background: transparent; }
-    // &::-webkit-scrollbar-thumb  {
-    //   background: var(--color-w-b-3);
-    //   border-radius: var(--r-full);
-    // }
-    // &::-webkit-scrollbar-thumb:hover {
-    //   background: var(--color-w-b-2);
-    // }
+    /* &::-webkit-scrollbar        { width: 4px; } */
+    /* &::-webkit-scrollbar-track  { background: transparent; } */
+    /* &::-webkit-scrollbar-thumb  { */
+    /* background: var(--color-w-b-3); */
+    /* border-radius: var(--r-full); */
+    /* } */
+    /* &::-webkit-scrollbar-thumb:hover { */
+    /* background: var(--color-w-b-2); */
+    /* } */
   }
 }
 
@@ -484,18 +482,17 @@ function closed() {
   flex-direction: row;
   justify-content: flex-end;
   gap: var(--sp-2);
-  // padding: var(--sp-3) var(--sp-5);
-  padding: 8px 15px;
+  padding: var(--sp-4, 16px) var(--sp-5, 20px);
   min-height: 56px;
 }
 
-// // /* ── dark mode adjustments ── */
-// .dark .rs-content {
-//   border-left-color: var(--c-border);
-//   box-shadow: 0 0 0 1px var(--c-border), var(--glass-shadow);
-// }
+/* // /* ── dark mode adjustments ── * / */
+/* .dark .rs-content { */
+/* border-left-color: var(--c-border); */
+/* box-shadow: 0 0 0 1px var(--c-border), var(--glass-shadow); */
+/* } */
 
-// .dark .rs-content--bottom {
-//   border-top-color: var(--c-border);
-// }
+/* .dark .rs-content--bottom { */
+/* border-top-color: var(--c-border); */
+/* } */
 </style>

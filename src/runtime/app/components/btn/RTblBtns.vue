@@ -50,17 +50,19 @@
         </FwbListGroup> -->
 
         <FwbListGroup class="dialog-group-actions z-50" :class="showTop" ref="popupElement">
-          <FwbListGroupItem v-for="(action, idx) in copyWith(actionsMore)" :key="idx" v-if="showIfAllowed(
-            action?.showIfAllowed,
-            dataMenu.getActionPermission(action?.permission)
-          )" class="item-action" @click="click(action?.type, action?.permission, action?.label, action)"
-            :class="`${action?.color?.toLowerCase()} ${action?.disabled || action?.loading ? 'disabled' : ''}`">
-            <div class="icon" :class="action?.color?.toLowerCase()">
-              <div class="loader" v-if="action?.loading"></div>
-              <i :class="generateIcon(action?.icon)" v-else></i>
-            </div>
-            <div class="btn-label">{{ action?.label }}</div>
-          </FwbListGroupItem>
+          <template v-for="(action, idx) in copyWith(actionsMore)" :key="idx">
+            <FwbListGroupItem v-if="showIfAllowed(
+              action?.showIfAllowed,
+              dataMenu.getActionPermission(action?.permission)
+            )" class="item-action" @click="click(action?.type, action?.permission, action?.label, action)"
+              :class="`${action?.color?.toLowerCase()} ${action?.disabled || action?.loading ? 'disabled' : ''}`">
+              <div class="icon" :class="action?.color?.toLowerCase()">
+                <div class="loader" v-if="action?.loading"></div>
+                <i :class="generateIcon(action?.icon)" v-else></i>
+              </div>
+              <div class="btn-label">{{ action?.label }}</div>
+            </FwbListGroupItem>
+          </template>
         </FwbListGroup>
       </fwb-dropdown>
 
@@ -78,20 +80,23 @@
         </template>
 
         <div class="dialog-group-actions dialog-group-actions-nuxtui">
-          <div v-for="(action, idx) in copyWith(actionsMore)" :key="idx"
-            v-if=" showIfAllowed( action?.showIfAllowed, dataMenu.getActionPermission(action?.permission) ) "
-            class="item-action"
-            :class="`${action?.color?.toLowerCase()} ${
-              action?.disabled || action?.loading ? 'disabled' : ''
-            }`"
-            @click="handleAction(action)"
-          >
-            <div class="icon" :class="action?.color?.toLowerCase()">
-              <div class="loader" v-if="action?.loading"></div>
-              <i :class="generateIcon(action?.icon)" v-else></i>
+          <!-- v-for on <template>: on one element Vue 3 runs v-if first, before `action` exists -->
+          <template v-for="(action, idx) in copyWith(actionsMore)" :key="idx">
+            <div
+              v-if="showIfAllowed(action?.showIfAllowed, dataMenu.getActionPermission(action?.permission))"
+              class="item-action"
+              :class="`${action?.color?.toLowerCase()} ${
+                action?.disabled || action?.loading ? 'disabled' : ''
+              }`"
+              @click="handleAction(action)"
+            >
+              <div class="icon" :class="action?.color?.toLowerCase()">
+                <div class="loader" v-if="action?.loading"></div>
+                <i :class="generateIcon(action?.icon)" v-else></i>
+              </div>
+              <div class="btn-label"> {{ action?.label }} </div>
             </div>
-            <div class="btn-label"> {{ action?.label }} </div>
-          </div>
+          </template>
         </div>
       </RPopover>
     </div>
@@ -285,25 +290,25 @@ function getCurrentTop(child) {
 
 <style lang="scss" scoped>
 .tooltip::before {
-  // position: absolute;
-  // width: fit-content;
-  // background-color: var(--bg-content);
-  // color: var(--color-w-b-1);
-  // content: attr(data-title);
-  // display: none;
-  // font-size: 10px;
-  // padding: 2px 5px;
-  // top: 30px;
-  // left: -20px;
+  /* position: absolute; */
+  /* width: fit-content; */
+  /* background-color: var(--bg-content); */
+  /* color: var(--color-w-b-1); */
+  /* content: attr(data-title); */
+  /* display: none; */
+  /* font-size: 10px; */
+  /* padding: 2px 5px; */
+  /* top: 30px; */
+  /* left: -20px; */
   z-index: 9999999 !important;
-  // box-shadow: 0px 6px 20px #00000018;
-  // outline: none;
-  // border-radius: 5px;
+  /* box-shadow: 0px 6px 20px #00000018; */
+  /* outline: none; */
+  /* border-radius: 5px; */
 }
 
-// .tooltip:hover::before {
-//   display: block;
-// }
+/* .tooltip:hover::before { */
+/* display: block; */
+/* } */
 
 .loader {
   width: 14px;
@@ -352,10 +357,10 @@ function getCurrentTop(child) {
   transition: 0.3s ease-in-out;
   box-shadow: 0px 0px 0px;
   cursor: pointer;
-  // &.disabled {
-  //     opacity: 0.5;
-  //     pointer-events: none;
-  // }
+  /* &.disabled { */
+  /* opacity: 0.5; */
+  /* pointer-events: none; */
+  /* } */
 
   &.disabled {
     cursor: not-allowed;
@@ -709,11 +714,11 @@ function getCurrentTop(child) {
   border: none !important;
   width: fit-content !important;
   border-radius: 10px !important;
-  // width: max-content !important;
+  /* width: max-content !important; */
 
   animation: ani-top 0.25s ease-in-out;
   transform: translateY(0px);
-  // opacity: 1;
+  /* opacity: 1; */
 
   @keyframes ani-top {
       from {
@@ -739,8 +744,8 @@ function getCurrentTop(child) {
   box-shadow: 0px 6px 20px #0000002d;
   border: none;
   width: fit-content;
-    // border-radius: 10px;
-  // width: max-content;
+    /* border-radius: 10px; */
+  /* width: max-content; */
 
   &.top {
     bottom: -4px;
@@ -793,10 +798,10 @@ function getCurrentTop(child) {
     user-select: none;
     border: none;
 
-    // &.disabled {
-    //     opacity: 0.5;
-    //     pointer-events: none;
-    // }
+    /* &.disabled { */
+    /* opacity: 0.5; */
+    /* pointer-events: none; */
+    /* } */
 
     &.disabled {
       cursor: default;

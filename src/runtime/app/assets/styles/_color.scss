@@ -5,7 +5,7 @@
 
 :root {
   /* ── SURFACES ── */
-  --color-primary: #d11717;
+  --color-primary: #ff8c42; /* brand orange (= --c-accent in the app); was red #d11717 */
   --bg-primary: #f8f9fb;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f3f6;
@@ -104,7 +104,7 @@
 
 /* ── SYSTEM DARK ── */
 .dark {
-  --color-primary: #d11717;
+  --color-primary: #ff8c42; /* brand orange (= --c-accent in the app); was red #d11717 */
   --bg-primary: #f8f9fb;
   --bg-secondary: #ffffff;
   --bg-tertiary: #080707;

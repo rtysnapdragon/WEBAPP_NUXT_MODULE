@@ -12,8 +12,8 @@ const props = defineProps(["class"]);
 .r-wrapper-page {
   display: flex;
   flex-direction: column;
-  // margin-left: 8px;
-  // margin-right: 8px;
+  /* margin-left: 8px; */
+  /* margin-right: 8px; */
   padding: 0px 20px 20px 20px;
   border-radius: 12px;
   grid-gap: var(--sp-3,16px);
@@ -46,10 +46,19 @@ const props = defineProps(["class"]);
   grid-gap: var(--sp-3, 16px);
   height: calc(100dvh - 70px);
 
-  // Detect RContent inside RWrapperPage
-  &:has(.rty-content) { //:has(.rty-content) detects a descendant, including nested components.
-    padding-left: 0;
-    padding-right: 0;
+  /* A table with options.fill (or any child marked .r-page-fill) sizes itself from */
+  /* this box, so fill the layout's scroll area exactly instead of guessing heights. */
+  &:has(.rt-fill, .r-page-fill) {
+    height: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Detect an RContent card or an RTableTank inside RWrapperPage: an even 10px frame */
+  /* on the left, right and bottom. */
+  &:has(.rty-content, .rt-wrapper, .r-page-fill) { /* :has(.rty-content) detects a descendant, including nested components. */
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-bottom: 10px; /* same as the sides, so the card / pagination has an even frame */
   }
 }
 
@@ -59,16 +68,17 @@ const props = defineProps(["class"]);
     grid-gap: 12px !important;
     height: calc(100dvh - 114px) !important;
 
-    &:has(.rty-content) {
-      padding-left: 0;
-      padding-right: 0;
+    &:has(.rty-content, .rt-wrapper, .r-page-fill) {
+      padding-left: 10px;
+      padding-right: 10px;
+      padding-bottom: 10px;
     }
   }
 }
 
 
-// .r-wrapper-page:has(> .rty-content) { //Alternative: If you want to detect only direct children
-//   padding-left: 0;
-//   padding-right: 0;
-// }
+/* .r-wrapper-page:has(> .rty-content) { //Alternative: If you want to detect only direct children */
+/* padding-left: 0; */
+/* padding-right: 0; */
+/* } */
 </style>
