@@ -8,6 +8,11 @@
  *                range : { start, end } of the same types (always emitted as { start, end }, nulls when empty)
  *                emitted type = `valueType` ('calendar' | 'iso' | 'date')
  * v-model:open   popover state
+ *
+ * Field        UInputDate (type the date) + RCalendar popover (pick the date).
+ *              Typed input commits on blur / Enter; calendar, shortcuts and clear commit immediately.
+ *              Incomplete typing is discarded on blur (all segments cleared = clear the value).
+ *              Segment order / digits follow the Nuxt UI locale (<UApp :locale>); messages follow tBy.
  * Events         change(value) · clear · validate({ valid, message })
  * Expose         open() close() clear() validate() focus() valid
  */
@@ -70,6 +75,7 @@ const M = {
   today: { en: 'Today', km: 'ថ្ងៃនេះ', zh: '今天' },
   thisMonth: { en: 'This month', km: 'ខែនេះ', zh: '本月' },
   clear: { en: 'Clear', km: 'លុបចោល', zh: '清除' },
+  openCalendar: { en: 'Open calendar', km: 'បើកប្រតិទិន', zh: '打开日历' },
   noDate: { en: 'No date selected', km: 'មិនទាន់ជ្រើស', zh: '未选择日期' },
   pickStart: { en: 'Select a start date', km: 'ជ្រើសរើសថ្ងៃចាប់ផ្តើម', zh: '选择开始日期' },
   pickEnd: { en: 'Select an end date', km: 'ជ្រើសរើសថ្ងៃបញ្ចប់', zh: '选择结束日期' },
@@ -224,8 +230,74 @@ onMounted(() => {
 onBeforeUnmount(() => mql?.removeEventListener('change', syncCompact))
 const months = computed(() => (compact.value ? 1 : (props.numberOfMonths ?? (props.range ? 2 : 1))))
 
+// ── typed input (UInputDate) ──────────────────────────────────────────────
+// The field must always receive a REAL date (never null/undefined: reka-ui DateField crashes or goes
+// passive). While empty it is fed today's date, which is hidden behind the placeholder overlay and is
+// never committed unless the user actually edits a segment.
+const EMPTY = () => today(getLocalTimeZone())
+const fieldEl = useTemplateRef('fieldEl')
+const fieldValue = shallowRef(null) // what UInputDate displays
+const typed = shallowRef(false) // the user edited a segment since the last commit
+const pending = shallowRef(null) // last COMPLETE typed value, committed on blur / Enter
+
+function resetField() {
+  // new instances on purpose: a new prop identity makes reka re-sync its segments (discards partial typing)
+  fieldValue.value = props.range
+    ? { start: (committed.value.start ?? EMPTY()).copy(), end: (committed.value.end ?? EMPTY()).copy() }
+    : (single.value ?? EMPTY()).copy()
+  typed.value = false
+  pending.value = null
+}
+
+function onFieldUpdate(value) {
+  typed.value = true
+  if (props.range) {
+    const { start, end } = toRange(value)
+    if (start && end) { fieldValue.value = { start, end }; pending.value = { start, end } } else pending.value = null
+    return
+  }
+  const d = toCalendarDate(value)
+  // incomplete (a segment was cleared): keep the prop untouched so reka keeps the partial segments
+  if (d) { fieldValue.value = d; pending.value = d } else pending.value = null
+}
+
+const filledSegments = () => (fieldEl.value
+  ? [...fieldEl.value.querySelectorAll('[data-segment]:not([data-segment="literal"])')].filter(el => !el.hasAttribute('data-placeholder')).length
+  : 0)
+
+function settleTyped() {
+  if (!typed.value) return
+  if (pending.value) {
+    commit(pending.value)
+    resetField()
+  } else if (filledSegments() === 0) {
+    commit(props.range ? { start: null, end: null } : null) // every segment emptied = clear
+    resetField()
+  } else {
+    resetField() // partial date: discard
+  }
+}
+
+function onFieldFocusOut(e) {
+  const to = e.relatedTarget
+  if (to && (fieldEl.value?.contains(to) || to.closest?.('.rdip-pop'))) return // moving inside the field / calendar
+  settleTyped()
+  touched.value = true
+}
+
+// UInputDate marks these segments invalid (red) as the user types
+const fieldUnavailable = computed(() => (hasBlockRules.value || props.isDateUnavailable
+  ? d => isBlocked(d) || !!props.isDateUnavailable?.(d)
+  : undefined))
+
+watch(() => (props.range ? committed.value : single.value), resetField)
+watch(() => props.range, resetField)
+resetField()
+
 // ── commit / select / clear ───────────────────────────────────────────────
 function commit(value) {
+  typed.value = false
+  pending.value = null
   const next = props.range ? { start: value?.start ?? null, end: value?.end ?? null } : (value ?? null)
   const unchanged = props.range
     ? same(committed.value.start, next.start) && same(committed.value.end, next.end)
@@ -268,6 +340,7 @@ function onSelect(value) {
 
 function clearValue() {
   commit(props.range ? { start: null, end: null } : null)
+  resetField()
   draft.value = { start: null, end: null }
   selectionError.value = ''
   touched.value = true
@@ -320,10 +393,6 @@ function fmt(d, f = props.displayFormat ?? DEFAULT_FORMAT) {
   return d ? formatDateDiff(toJs(d), resolveFormat(f), { lang: lang.value }).value : ''
 }
 
-const display = computed(() => (props.range
-  ? { start: fmt(committed.value.start), end: fmt(committed.value.end) }
-  : { start: fmt(single.value), end: '' }))
-
 // declared after fmt/DEFAULT_FORMAT: watch() evaluates the getter immediately
 watch(validation, message => emit('validate', { valid: !message, message }))
 
@@ -349,12 +418,11 @@ const calendarModel = computed(() => (props.range
   : single.value))
 
 // ── public api ────────────────────────────────────────────────────────────
-const triggerEl = useTemplateRef('triggerEl')
 defineExpose({
   open: () => { open.value = true },
   close: () => { isOpen.value = false },
   clear: clearValue,
-  focus: () => triggerEl.value?.focus(),
+  focus: () => fieldEl.value?.querySelector('[data-segment]:not([data-segment="literal"])')?.focus(),
   validate: () => { touched.value = true; return !validation.value && !externalError.value },
   valid: computed(() => !validation.value && !externalError.value),
 })
@@ -371,110 +439,126 @@ defineExpose({
         'rdip--disabled': disabled,
         'rdip--readonly': readonly,
         'rdip--filled': hasValue,
+        'rdip--empty': !hasValue,
         'rdip--clearable': showClear,
       },
     ]"
   >
-    <label v-if="labelText" class="rdip__label" :for="uid">
+    <label v-if="labelText" :id="`${uid}-label`" class="rdip__label" :for="uid">
       {{ labelText }}
       <span v-if="required" class="rdip__required" aria-hidden="true">*</span>
     </label>
 
-    <div class="rdip__field">
-      <RPopover
-        v-model="open"
-        use="nuxtui"
-        mode="click"
-        placement="bottom-start"
-        class="rdip__dialog"
-        :ui="popoverUi"
-        :content="{ sideOffset: 6, collisionPadding: 8 }"
+    <div
+      ref="fieldEl"
+      class="rdip__field"
+      role="group"
+      :aria-labelledby="labelText ? `${uid}-label` : undefined"
+      :aria-describedby="messageId"
+      @focusout="onFieldFocusOut"
+      @keydown.enter="settleTyped"
+      @keydown.alt.down.prevent="open = true"
+    >
+      <UInputDate
+        :id="uid"
+        :model-value="fieldValue"
+        :range="range"
+        :size="size"
+        :disabled="disabled"
+        :readonly="readonly"
+        :required="required"
+        :min-value="bounds.min"
+        :max-value="bounds.max"
+        :is-date-unavailable="fieldUnavailable"
+        separator-icon="i-lucide-arrow-right"
+        :ui="{ base: 'rdip__base', segment: 'rdip__segment', separatorIcon: 'rdip__sep', trailing: 'rdip__trailing' }"
+        @update:model-value="onFieldUpdate"
       >
-        <template #trigger>
-          <button
-            :id="uid"
-            ref="triggerEl"
-            type="button"
-            class="rdip__trigger"
-            :disabled="disabled"
-            :aria-invalid="hasError || undefined"
-            :aria-required="required || undefined"
-            :aria-describedby="messageId"
-          >
-            <slot name="leading">
-              <UIcon :name="range ? 'i-lucide-calendar-range' : 'i-lucide-calendar'" class="rdip__icon" />
-            </slot>
+        <template #trailing>
+          <span class="rdip__tools">
+            <Transition name="rdip-fade">
+              <button v-if="showClear" type="button" class="rdip__clear" :aria-label="msg('clear')" @click="clearValue">
+                <UIcon name="i-lucide-x" />
+              </button>
+            </Transition>
 
-            <span v-if="hasValue" class="rdip__value">
-              <span class="rdip__text">{{ display.start }}</span>
-              <template v-if="range">
-                <UIcon name="i-lucide-arrow-right" class="rdip__arrow" />
-                <span class="rdip__text">{{ display.end || '…' }}</span>
-              </template>
-            </span>
-            <span v-else class="rdip__placeholder">{{ placeholderText }}</span>
-
-            <UIcon name="i-lucide-chevron-down" class="rdip__chevron" />
-          </button>
-        </template>
-
-        <div class="rdip__panel">
-          <div v-if="quickActions.length || showClear" class="rdip__quick">
-            <button
-              v-for="item in quickActions"
-              :key="item.key"
-              type="button"
-              class="rdip__chip"
-              :disabled="item.disabled"
-              @click="applyQuick(item)"
+            <RPopover
+              v-model="open"
+              use="nuxtui"
+              mode="click"
+              placement="bottom-end"
+              class="rdip__dialog"
+              :ui="popoverUi"
+              :content="{ sideOffset: 10, collisionPadding: 8 }"
             >
-              {{ item.label }}
-            </button>
-            <button v-if="showClear" type="button" class="rdip__chip rdip__chip--danger" @click="clearValue">
-              <UIcon name="i-lucide-trash-2" />
-              {{ msg('clear') }}
-            </button>
-          </div>
+              <template #trigger>
+                <button
+                  type="button"
+                  class="rdip__cal-btn"
+                  :class="{ 'rdip__cal-btn--active': hasValue }"
+                  :disabled="disabled || readonly"
+                  :aria-label="msg('openCalendar')"
+                >
+                  <UIcon :name="range ? 'i-lucide-calendar-range' : 'i-lucide-calendar'" />
+                </button>
+              </template>
 
-          <RCalendar
-            :model-value="calendarModel"
-            :range="range"
-            :number-of-months="months"
-            :min-value="bounds.min"
-            :max-value="bounds.max"
-            :week-starts-on="weekStartsOn"
-            :maximum-days="maxDays"
-            :is-date-disabled="hasBlockRules ? isBlocked : undefined"
-            :is-date-unavailable="isDateUnavailable"
-            :day-chip="dayChip"
-            :fixed-weeks="true"
-            v-bind="calendarProps"
-            :ui="calendarUi"
-            @select="onSelect"
-          >
-            <template v-if="$slots.day" #day="slotProps">
-              <slot name="day" v-bind="slotProps" />
-            </template>
-          </RCalendar>
+              <div class="rdip__panel">
+                <div v-if="quickActions.length || showClear" class="rdip__quick">
+                  <button
+                    v-for="item in quickActions"
+                    :key="item.key"
+                    type="button"
+                    class="rdip__chip"
+                    :disabled="item.disabled"
+                    @click="applyQuick(item)"
+                  >
+                    {{ item.label }}
+                  </button>
+                  <button v-if="showClear" type="button" class="rdip__chip rdip__chip--danger" @click="clearValue">
+                    <UIcon name="i-lucide-trash-2" />
+                    {{ msg('clear') }}
+                  </button>
+                </div>
 
-          <div class="rdip__footer" :class="`rdip__footer--${footer.state}`">
-            <UIcon
-              :name="footer.state === 'ok' ? 'i-lucide-circle-check' : footer.state === 'error' ? 'i-lucide-circle-alert' : 'i-lucide-calendar'"
-              class="rdip__footer-icon"
-            />
-            <span class="rdip__footer-text">{{ footer.text }}</span>
-            <span v-if="footer.days" class="rdip__badge">{{ footer.days }}</span>
-            <slot name="footer" :value="model" :close="() => (isOpen = false)" />
-          </div>
-        </div>
-      </RPopover>
+                <RCalendar
+                  :model-value="calendarModel"
+                  :range="range"
+                  :number-of-months="months"
+                  :min-value="bounds.min"
+                  :max-value="bounds.max"
+                  :week-starts-on="weekStartsOn"
+                  :maximum-days="maxDays"
+                  :is-date-disabled="hasBlockRules ? isBlocked : undefined"
+                  :is-date-unavailable="isDateUnavailable"
+                  :day-chip="dayChip"
+                  :fixed-weeks="true"
+                  v-bind="calendarProps"
+                  :ui="calendarUi"
+                  @select="onSelect"
+                >
+                  <template v-if="$slots.day" #day="slotProps">
+                    <slot name="day" v-bind="slotProps" />
+                  </template>
+                </RCalendar>
 
-      <!-- sibling of the trigger (not nested): no interactive element inside a button -->
-      <Transition name="rdip-fade">
-        <button v-if="showClear" type="button" class="rdip__clear" :aria-label="msg('clear')" @click="clearValue">
-          <UIcon name="i-lucide-x" />
-        </button>
-      </Transition>
+                <div class="rdip__footer" :class="`rdip__footer--${footer.state}`">
+                  <UIcon
+                    :name="footer.state === 'ok' ? 'i-lucide-circle-check' : footer.state === 'error' ? 'i-lucide-circle-alert' : 'i-lucide-calendar'"
+                    class="rdip__footer-icon"
+                  />
+                  <span class="rdip__footer-text">{{ footer.text }}</span>
+                  <span v-if="footer.days" class="rdip__badge">{{ footer.days }}</span>
+                  <slot name="footer" :value="model" :close="() => (isOpen = false)" />
+                </div>
+              </div>
+            </RPopover>
+          </span>
+        </template>
+      </UInputDate>
+
+      <!-- empty state: hides the today's date the field must hold; fades out while a segment is focused -->
+      <span v-if="!hasValue && !typed" class="rdip__ph">{{ placeholderText }}</span>
     </div>
 
     <p v-if="errorText" :id="messageId" class="rdip__message rdip__message--error" role="alert">
@@ -518,10 +602,11 @@ defineExpose({
   --rdip-danger-soft: color-mix(in srgb, var(--rdip-danger) 14%, transparent);
 }
 
-// ─────────────────────────────── field ───────────────────────────────
+// ─────────────────────────────── field (UInputDate) ───────────────────────────────
 .rdip {
   @include rdip-tokens;
 
+  --rdip-tools: 40px; // space reserved for the calendar button
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -534,18 +619,72 @@ defineExpose({
   &--lg { --rdip-h: 46px; --rdip-fs: 0.9375rem; --rdip-px: 14px; }
   &--xl { --rdip-h: 54px; --rdip-fs: 1rem;      --rdip-px: 16px; }
 
+  &--clearable { --rdip-tools: 66px; } // + clear button
   &--disabled .rdip__label { opacity: 0.6; }
-  &--readonly .rdip__trigger { cursor: default; }
-  &--filled.rdip--clearable .rdip__value { padding-inline-end: 26px; }
+  &--disabled .rdip__field { opacity: 0.5; pointer-events: none; }
 
-  &--error .rdip__trigger {
+  // box: Nuxt UI `ui.base`
+  .rdip__base {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 2px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--rdip-h, 40px);
+    padding-block: 0;
+    padding-inline: var(--rdip-px, 12px) var(--rdip-tools);
+    font-family: var(--rdip-font);
+    font-size: var(--rdip-fs, 0.875rem);
+    color: var(--rdip-text);
+    background: var(--rdip-bg);
+    border: 1px solid var(--rdip-border);
+    border-radius: var(--rdip-radius);
+    box-shadow: none;
+    overflow: hidden;
+    transition: border-color 0.18s, box-shadow 0.18s;
+
+    &:hover { border-color: var(--rdip-accent-edge); }
+
+    &:focus-within {
+      border-color: var(--rdip-accent);
+      box-shadow: 0 0 0 3px var(--rdip-accent-soft);
+    }
+  }
+
+  &--error .rdip__base {
     border-color: var(--rdip-danger);
 
-    &:focus-visible,
-    &[data-state='open'] {
-      border-color: var(--rdip-danger);
-      box-shadow: 0 0 0 3px var(--rdip-danger-soft);
-    }
+    &:focus-within { border-color: var(--rdip-danger); box-shadow: 0 0 0 3px var(--rdip-danger-soft); }
+  }
+
+  // segments: dd / mm / yyyy
+  .rdip__segment {
+    width: auto;
+    min-width: 0;
+    padding: 2px 3px;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 500;
+    letter-spacing: normal;
+    color: var(--rdip-text);
+    border-radius: 6px;
+    outline: none;
+
+    &:focus { color: var(--rdip-accent); background: var(--rdip-accent-soft); }
+    &[data-placeholder] { color: var(--rdip-muted); }
+    &[data-invalid] { color: var(--rdip-danger); }
+    &[data-segment='literal'] { padding-inline: 0; color: var(--rdip-muted); background: transparent; }
+  }
+
+  // today's date is hidden until the user actually edits something
+  &--empty .rdip__segment:not(:focus) { color: var(--rdip-muted); }
+
+  .rdip__sep { flex: none; margin-inline: 6px; font-size: 0.95em; color: var(--rdip-muted); }
+
+  .rdip__trailing {
+    inset-inline-end: 6px;
+    padding: 0;
   }
 }
 
@@ -562,110 +701,79 @@ defineExpose({
 
 .rdip__field { position: relative; width: 100%; }
 
-.rdip__trigger {
-  appearance: none;
+.rdip__tools {
   display: flex;
   align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--rdip-h, 40px);
-  margin: 0;
-  padding: 0 var(--rdip-px, 12px);
-  text-align: start;
-  font-family: var(--rdip-font);
-  font-size: var(--rdip-fs, 0.875rem);
-  color: var(--rdip-text);
-  background: var(--rdip-bg);
-  border: 1px solid var(--rdip-border);
-  border-radius: var(--rdip-radius);
-  cursor: pointer;
-  transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
+  gap: 4px;
 
-  &:hover:not(:disabled) { border-color: var(--rdip-accent-edge); }
-
-  &:focus-visible,
-  &[data-state='open'] {
-    outline: none;
-    border-color: var(--rdip-accent);
-    box-shadow: 0 0 0 3px var(--rdip-accent-soft);
-  }
-
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  // global `span {}` rules (global.scss) must not leak into the field
-  span { font-family: inherit; font-weight: 500; letter-spacing: normal; }
-
-  &[data-state='open'] .rdip__chevron { transform: rotate(180deg); }
+  > div { display: flex; } // RPopover wrapper
 }
 
-.rdip__icon {
-  flex: none;
-  font-size: 1.1em;
-  color: var(--rdip-muted);
-  transition: color 0.18s;
-}
-
-.rdip--filled .rdip__icon,
-.rdip__trigger[data-state='open'] .rdip__icon { color: var(--rdip-accent); }
-
-.rdip__value {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.rdip__text,
-.rdip__placeholder {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rdip__placeholder {
-  flex: 1;
-  color: var(--rdip-muted);
-
-  &.rdip__placeholder { font-weight: 400; }
-}
-
-.rdip__arrow { flex: none; font-size: 0.95em; color: var(--rdip-muted); }
-
-.rdip__chevron {
-  flex: none;
-  margin-inline-start: auto;
-  font-size: 1rem;
-  color: var(--rdip-muted);
-  pointer-events: none;
-  transition: transform 0.2s;
-}
-
+.rdip__cal-btn,
 .rdip__clear {
   appearance: none;
-  position: absolute;
-  top: 50%;
-  inset-inline-end: calc(var(--rdip-px, 12px) + 22px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
   padding: 0;
-  font-size: 0.75rem;
+  margin: 0;
   color: var(--rdip-muted);
-  background: var(--rdip-hover);
   border: 0;
-  border-radius: 50%;
   cursor: pointer;
-  transform: translateY(-50%);
   transition: color 0.15s, background-color 0.15s;
 
-  &:hover { color: var(--rdip-danger); background: var(--rdip-danger-soft); }
   &:focus-visible { outline: 2px solid var(--rdip-accent); outline-offset: 1px; }
 }
+
+.rdip__cal-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 1rem;
+  background: transparent;
+  border-radius: 8px;
+
+  &:hover:not(:disabled),
+  &[data-state='open'],
+  &--active { color: var(--rdip-accent); }
+
+  &:hover:not(:disabled),
+  &[data-state='open'] { background: var(--rdip-accent-soft); }
+
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.rdip__clear {
+  width: 20px;
+  height: 20px;
+  font-size: 0.75rem;
+  background: var(--rdip-hover);
+  border-radius: 50%;
+
+  &:hover { color: var(--rdip-danger); background: var(--rdip-danger-soft); }
+}
+
+// empty-state placeholder: sits over the segments, leaves the buttons clickable
+.rdip__ph {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline: 1px var(--rdip-tools);
+  display: flex;
+  align-items: center;
+  padding-inline: var(--rdip-px, 12px);
+  overflow: hidden;
+  font-size: var(--rdip-fs, 0.875rem);
+  font-weight: 400;
+  letter-spacing: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--rdip-muted);
+  background: var(--rdip-bg);
+  border-radius: calc(var(--rdip-radius) - 1px);
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.rdip__field:has([data-segment]:focus) .rdip__ph { opacity: 0; }
 
 .rdip__message {
   display: flex;

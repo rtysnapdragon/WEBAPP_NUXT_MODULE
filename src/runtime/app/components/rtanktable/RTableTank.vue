@@ -750,7 +750,7 @@ const listAll = () => (select.value = (api.value ? listAllSelect : resultData.va
 const order = () => {
   const s = sorting.value[0];
   const c = s && colDefs.value.find((d) => d.id === s.id)?.meta;
-  return { rrderBy: c?.data ?? "", rrderDir: c ? (s.desc ? "DESC" : "ASC") : "" };
+  return { orderBy: c?.data ?? "", orderDir: c ? (s.desc ? "DESC" : "ASC") : "" };
 };
 function save(body = { pages: page.value, records: record.value, search: query.value, ...order() }, data = resultData.value) {
   if (isEmpty(props.stateKey)) return;
@@ -801,7 +801,7 @@ async function getData(force = false) {
           zh: `API 响应中未找到数组类型的 "${props.selectAllPk}"。`,
         }));
       }
-    } else {
+    } else { 
       listAllSelect = [];
     }
     // if (isNotEmpty(props.api?.where)) res = res?.[props.api.where];

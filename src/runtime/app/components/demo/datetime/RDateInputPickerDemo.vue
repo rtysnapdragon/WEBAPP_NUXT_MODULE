@@ -141,7 +141,7 @@ const tr = computed(() => ({ title: tBy({ en: 'Trip dates', km: 'កាលបរ
     </section>
 
     <section>
-      <h2>5 · Display formats (en · km · zh)</h2>
+      <h2>5 · Footer / message formats (the typed field follows UApp locale)</h2>
       <div class="ex__grid">
         <RDateInputPicker v-model="fmtA" label="Default" />
         <RDateInputPicker v-model="fmtA" :display-format="fmtFormats.iso" label="rdate key: iso" />

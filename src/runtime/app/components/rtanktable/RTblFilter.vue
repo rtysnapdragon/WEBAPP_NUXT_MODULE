@@ -1,16 +1,16 @@
 <template>
   <Popover ref="refPopover" class="relative" v-slot="{ open }">
     <RTooltip :text="$t('filter')">
-      <PopoverButton class="ocs-btn-filter" @click="fnOpen(open)">
+      <PopoverButton class="rty--btn-filter" @click="fnOpen(open)">
         <i class="ri-equalizer-2-line"></i>
       </PopoverButton>
     </RTooltip>
-    <PopoverPanel class="ocs-popover" :class="props.class" v-slot="{ close }">
-      <div class="oc-filter-header">
+    <PopoverPanel class="rty--popover" :class="props.class" v-slot="{ close }">
+      <div class="rty-filter-header">
         <h3 class="font-medium text-sm">{{ $t("filter") }}</h3>
         <i class="ri-close-fill cursor-pointer" @click="fnClose(close)"></i>
       </div>
-      <div class="oc-filter-body">
+      <div class="rty-filter-body">
         <slot>
           <RForm ref="refForm" :state="state" class="space-y-3 grid items-center" :class="[width]">
             <div v-if="isNotEmpty(tabs)">
@@ -50,7 +50,7 @@
           </RForm>
         </slot>
       </div>
-      <div class="oc-filter-footer">
+      <div class="rty-filter-footer">
         <RBtn type="cancel" :noIcon="true" :label="$t('close')" :isLabelBold="true" size="xs" variant="solid"
           @click="fnClose(close)" />
         <RBtn type="apply" :noIcon="true" :label="$t('apply')" :isLabelBold="true" size="xs" variant="solid"
@@ -62,7 +62,7 @@
 
 <script setup>
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue";
-const ocChipStore = useRChipDataStore();
+const rChipStore = useRChipDataStore();
 const state = defineModel();
 const emit = defineEmits(["onClick", "onCancel", "onOpen"]);
 const props = defineProps({
@@ -253,7 +253,7 @@ const tabs = computed(() => props.tabs);
 
 // Make a cloned and updated version of props.inputs
 const inputs = computed(() => {
-  const stateChip = ocChipStore.getData[props.stateKey];
+  const stateChip = rChipStore.getData[props.stateKey];
   // console.log('stae chip >>>', stateChip)
   if (!props.inputs) return [];
 
@@ -296,9 +296,9 @@ mounted(() => {
 
 function fnSetStateValue(isMounted=false) {
 // console.log('filter 1 >>>',copyWith(state.value))
-  if (isNotEmpty(ocChipStore.getData)) {
+  if (isNotEmpty(rChipStore.getData)) {
     if (isNotEmpty(props.stateKey)) {
-      const stateChip = ocChipStore.getData[props.stateKey];
+      const stateChip = rChipStore.getData[props.stateKey];
       if (isNotEmpty(stateChip)) {
         const keys = Object.keys(state.value)?.filter(e => e != 'undefined');
         if (isNotEmpty(keys)) {
@@ -370,7 +370,7 @@ defineExpose({
 </script>
 
 <style lang="scss">
-.ocs-btn-filter {
+.rty--btn-filter {
   width: 36px;
   height: 36px;
   border-radius: 10px;
@@ -386,14 +386,14 @@ defineExpose({
   }
 }
 
-.oc-content,
-.oc-modal {
-  .ocs-btn-filter {
+.rty-content,
+.rty-modal {
+  .rty--btn-filter {
     background: var(--bg-wrapper) !important;
   }
 }
 
-.ocs-popover {
+.rty--popover {
   position: absolute;
   margin-top: 14px;
   z-index: 100;
@@ -428,7 +428,7 @@ defineExpose({
   }
 }
 
-.oc-filter-header {
+.rty-filter-header {
   position: relative;
   display: flex;
   justify-content: space-between;
@@ -438,11 +438,11 @@ defineExpose({
   padding: 0px 15px 0px 18px;
 }
 
-.oc-filter-body {
+.rty-filter-body {
   padding: 0 18px 6px;
 }
 
-.oc-filter-footer {
+.rty-filter-footer {
   display: flex;
   align-items: center;
   justify-content: end;

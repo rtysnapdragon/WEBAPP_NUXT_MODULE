@@ -1,6 +1,6 @@
 <script setup>
 /**
- * RDateInputPicker: single date (default) or date range (`range`).
+ * RDatePicker: single date (default) or date range (`range`).
  * Nuxt UI 4 · RPopover(use="nuxtui") · RCalendar · formatDateDiff / rdate / formatNumber · tBy
  * Full reference: README.md · live examples: RDateInputPickerExamples.vue
  *
@@ -14,7 +14,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, toRaw, useId, useTemplateRef, watch } from 'vue'
 import { CalendarDate, endOfMonth, getLocalTimeZone, parseDate, today } from '@internationalized/date'
 
-defineOptions({ name: 'RDateInputPicker' })
+defineOptions({ name: 'RDatePicker' })
 
 const props = defineProps({
   range: { type: Boolean, default: false },
@@ -137,7 +137,7 @@ const bounds = computed(() => {
   let min = toCalendarDate(props.minValue) ?? undefined
   let max = toCalendarDate(props.maxValue) ?? undefined
   if (min && max && min.compare(max) > 0) {
-    if (import.meta.dev) console.warn('[RDateInputPicker] min-value is after max-value; swapped')
+    if (import.meta.dev) console.warn('[RDatePicker] min-value is after max-value; swapped')
     ;[min, max] = [max, min]
   }
   return { min, max }
