@@ -12,7 +12,7 @@ const props = defineProps(["class"]);
 .r-wrapper-page {
   display: flex;
   flex-direction: column;
-  padding: 0px 20px 20px 20px;
+  padding: 5px 15px 20px 15px;
   border-radius: 12px;
   grid-gap: var(--sp-3, 16px);
   height: calc(100dvh - 70px);

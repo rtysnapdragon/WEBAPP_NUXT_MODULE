@@ -1,6 +1,8 @@
-const BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+const BASE_URL =
+  process.env.NUXT_PUBLIC_API_URL ||
+  process.env.VITE_API_URL ||
+  (process.env.NODE_ENV === "production" ? process.env.VITE_API_URL_PROD : process.env.VITE_API_URL_DEV);
 const host =
   typeof window !== "undefined"
     ? window.location.hostname
@@ -18,6 +20,7 @@ const serverUrl =
   import.meta.env.VITE_API_URL ||
   `${protocol}://${host}:${import.meta.env.VITE_SERVER_PORT || 8080}`;
 
+console.log("host ------------ ", host)
 export default {
   BASE_URL,
   webUrl: import.meta.env.VITE_WEB_URL || "http://localhost:3001",
@@ -33,3 +36,5 @@ export default {
     },
   },
 };
+
+

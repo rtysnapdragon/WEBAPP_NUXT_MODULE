@@ -210,7 +210,7 @@ const props = defineProps([
 const emit = defineEmits("selected", "mapData", "onSearch",'onOpen');
 const localData = computed(() => props.localData);
 const selectType = computed(() => props.selectType || "");
-const required = computed(() => isNotEmpty(props.required));
+const required = computed(() => props.required === "" || !!props.required);
 // const hasSelectAll = computed(() => isNotEmpty(props.hasSelectAll));
 const pk = computed(() => isNotEmpty(props.pk) ? props.pk : null);
 const variant = computed(() => props.variant ?? "outline"); // Ex: variant = solid,outline,none
@@ -372,7 +372,8 @@ function onOpen() {
   emit('onOpen',selected.value)
 }
 function fnSetSelected(data) {
-  refSelctMenu.value?.onUpdate(copyWith(data))
+  selected.value = copyWith(data)
+  // refSelctMenu.value?.onUpdate(copyWith(data))
 }
 
 function fnSelect(s) {
@@ -487,14 +488,34 @@ watch(apiUrl, (n) => {
   }
 });
 
-watch(localData, (n) => {
-  if (isNotEmpty(n)) {
-    listData.value = [...(n?.data ?? [])];
-    if (!multiple.value && !n.defaultSelect) {
-      if (!props.isNotAllowClear) listData.value.unshift({ ...{ [pk.value]: '' }, isDefault: true });
+watch(
+  localData,
+  (n) => {
+    if (!props.api) {
+      listData.value = [...(n?.data ?? [])];
+
+      if (!required.value && !multiple.value && !n?.defaultSelect) {
+        if (!props.isNotAllowClear) {
+          listData.value.unshift({
+            [pk.value]: '',
+            isDefault: true
+          });
+        }
+      }
+
+      emit('mapData', listData.value);
     }
-  }
-}, { deep: true });
+  },
+  { deep: true, immediate: true }
+);
+// watch(localData, (n) => {
+//   if (isNotEmpty(n)) {
+//     listData.value = [...(n?.data ?? [])];
+//     if (!multiple.value && !n.defaultSelect) {
+//       if (!props.isNotAllowClear) listData.value.unshift({ ...{ [pk.value]: '' }, isDefault: true });
+//     }
+//   }
+// }, { deep: true });
 
 // const items = ref([])
 // watchDebounced(query, async () => {
@@ -825,11 +846,20 @@ function fnGenerateTextSubLabel(data, template) {
 
 <style lang="scss">
 .ui-select-base { // work
+  //original
   width: 100%;
   min-width: fit-content !important;
   display: flex;
   justify-content: start;
   align-items: center !important;
+  
+  // new - auto full width without prop :fullWidth = true
+  // width: 100% !important;
+  // min-width: 0 !important;
+  // max-width: 100%;
+  // display: flex;
+  // justify-content: start;
+  // align-items: center !important;
 
 //  display: flex !important; 
 //   flex-direction: row !important;
@@ -1066,7 +1096,7 @@ function fnGenerateTextSubLabel(data, template) {
   width: 20px !important;
   height: 20px !important;
   border: 0 !important;
-  background: var(--color-w-b-1) !important;
+  // background: var(--color-w-b-5) !important;
   cursor: pointer !important;
   color: var(--c-text) !important;
   transition: .2s;
@@ -1076,7 +1106,7 @@ function fnGenerateTextSubLabel(data, template) {
   }
 
   i {
-    font-size: 18px !important;
+    font-size: 16px !important;
   }
 }
 
@@ -1089,17 +1119,7 @@ function fnGenerateTextSubLabel(data, template) {
 }
 
 .ui_rselect_arrow{
-  // .ui_rselect_base[aria-expanded="true"] .ri-chevron-down::before{
-  //   content: "\e984" !important;
-  // }
-
-  background-color: var(--c-bg);
-  color: var(--c-text);
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  // padding: 30px;
+  fill: var(--bg-wrapper, var(--ui-bg, #fff)) !important;
+  stroke: var(--c-border, var(--ui-border, #e4e4e7)) !important;
 }
 </style>

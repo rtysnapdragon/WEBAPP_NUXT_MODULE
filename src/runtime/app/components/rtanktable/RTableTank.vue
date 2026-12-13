@@ -805,7 +805,7 @@ async function getData(force = false) {
       listAllSelect = [];
     }
     // if (isNotEmpty(props.api?.where)) res = res?.[props.api.where];
-    if (isNotEmpty(props.api?.where)) res = res?.[props.api.where] ?? res;
+    if (isNotEmpty(props.api?.where)) {res = get(res, props.api.where) ?? res}
     emits("update:dataSrc", res);
     if (isNotEmpty(res?.dataSrc)) res = res.dataSrc;
     if (props.stateKey) emits("onSaveState", save(body, res ?? []));
@@ -1753,7 +1753,7 @@ $bd: 1px solid var(--border-table);
 }
 
 .rt-wrapper {
-  --rt-bg: var(--r-table-bg);
+  --rt-bg: var(--bg-content);
   --rt-page: var(--bg-wrapper);
   height: 100%;
   display: flex;

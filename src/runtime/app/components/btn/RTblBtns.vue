@@ -1,7 +1,8 @@
 <template>
   <div>
     <div class="group-btn-icons">
-      <RTooltip :is-popper="true" v-if="actionsDefault.length > 0" v-for="action in copyWith(actionsDefault)"
+      <!-- <RTooltip v-if="actionsDefault.length > 0" v-for="(action, idx) in visibleMore" -->
+      <RTooltip v-if="actionsDefault.length > 0" v-for="action in copyWith(actionsDefault)"
         :text="action?.label" :is-global="action?.disabled" :placement="action?.placement">
         <button v-if="
           showIfAllowed(
@@ -65,7 +66,7 @@
       </fwb-dropdown>
 
       <!-- with NuxtUI UPopover - RPopover -->
-      <RPopover v-else-if="actionsMore.length > 0" v-model="open" use="nuxtui"  :close-inside="close"
+      <RPopover v-if="actionsMore.length > 0 && use =='nuxtui'" v-model="open" arrow :close-inside="close"
         :content="{ side: 'bottom', align: 'end', sideOffset: 8 }"
         :ui="{ content: 'p-0 bg-transparent shadow-none border-none' }"
       >
@@ -77,7 +78,8 @@
           </RTooltip>
         </template>
 
-        <div class="dialog-group-actions dialog-group-actions-nuxtui">
+        <!-- <div class="dialog-group-actions dialog-group-actions-nuxtui"> -->
+        <div class="dialog-group-actions-nuxtui">
           <div v-for="(action, idx) in copyWith(actionsMore)" :key="idx"
             v-if=" showIfAllowed( action?.showIfAllowed, dataMenu.getActionPermission(action?.permission) ) "
             class="item-action"
@@ -102,12 +104,10 @@
 import { FwbDropdown, FwbListGroup, FwbListGroupItem } from "flowbite-vue";
 const { t } = useI18n();
 import RTooltip from '../RTooltip.vue'
-import { useRToast } from "../../composables/useRToast.js";
 const props = defineProps(["items", "closeInside","use"]);
 const close = computed(() => props.closeInside);
 const dataMenu = useMenuStore();
-const toast = useRToast()
-// const toast = useToastStore();
+const toast = useToast();
 const open = ref(false)
 const model = computed(() => {
   return props.items;
@@ -116,8 +116,10 @@ const emit = defineEmits(["actionClick"]);
 function showIfAllowed(ifAllow = true, per) {
   return per == 1 || ifAllow;
 }
-const use = computed(() => props.use)
-// const toast = useToast()
+const use = computed(() => props.use ?? 'nuxtui')
+const visibleMore = computed(() =>
+  actionsMore.value.filter((a) =>
+    showIfAllowed(a?.showIfAllowed, dataMenu.getActionPermission(a?.permission))))
 function generateIcon(icon) {
   if (!icon) {
     console.error('Icon is not defined')
@@ -204,14 +206,15 @@ function click(e, per, label, action) {
       title: `You don't have permission to ${label}.`,
       description: `Contact to administrator for permission.`,
       duration: 5000,
-      type: "warning",
+      color: 'warning', //color: primary | success | warning | error | info
+      type: "foreground",
     });
   }
 }
 
 const showTop = ref("bottom");
 const popupElement = ref(null);
-let widthScreen = ref(window.innerWidth);
+const widthScreen = ref(typeof window === 'undefined' ? 1024 : window.innerWidth);
 
 // Function to update the widthScreen value based on the current window width
 const updateWidth = () => {
@@ -697,91 +700,8 @@ function getCurrentTop(child) {
   transform: rotate(-180deg) !important;
 }
 
-.dialog-group-actions-nuxtui {
-  position: absolute !important;
-  z-index: 999 !important;
-  right: 20px !important;
-  top: -8px !important;
-  padding: 8px !important;
-  background: var(--bg-wrapper) !important;
-  border-radius: 10px !important;
-  box-shadow: 0px 6px 20px #0000002d !important;
-  border: none !important;
-  width: fit-content !important;
-  border-radius: 10px !important;
-  // width: max-content !important;
-
-  animation: ani-top 0.25s ease-in-out;
-  transform: translateY(0px);
-  // opacity: 1;
-
-  @keyframes ani-top {
-      from {
-        transform: translateY(6px);
-        opacity: 0;
-      }
-  
-      to {
-        transform: translateY(0px);
-        opacity: 1;
-      }
-    }
-}
-
-
-.dialog-group-actions {
-  position: absolute;
-  z-index: 999 !important;
-  right: -6px;
-  padding: 8px;
-  background: var(--bg-wrapper);
-  border-radius: 10px;
-  box-shadow: 0px 6px 20px #0000002d;
-  border: none;
-  width: fit-content;
-    // border-radius: 10px;
-  // width: max-content;
-
-  &.top {
-    bottom: -4px;
-    top: unset;
-    animation: ani-top 0.25s ease-in-out;
-    transform: translateY(0px);
-    opacity: 1;
-  }
-
-  @keyframes ani-top {
-    from {
-      transform: translateY(6px);
-      opacity: 0;
-    }
-
-    to {
-      transform: translateY(0px);
-      opacity: 1;
-    }
-  }
-
-  &.bottom {
-    bottom: unset;
-    top: 20px;
-    animation: ani-bottom 0.25s ease-in-out;
-    transform: translateY(0px);
-    opacity: 1;
-  }
-
-  @keyframes ani-bottom {
-    from {
-      transform: translateY(-6px);
-      opacity: 0;
-    }
-
-    to {
-      transform: translateY(0px);
-      opacity: 1;
-    }
-  }
-
+// 1. Define the mixin ABOVE both blocks (Sass reads top to bottom)
+@mixin item-action {
   .item-action {
     height: 32px;
     padding: 0px 10px;
@@ -918,5 +838,92 @@ function getCurrentTop(child) {
       white-space: nowrap !important;
     }
   }
+}
+
+.dialog-group-actions-nuxtui {
+  // position: absolute !important;
+  // z-index: 999 !important;
+  // right: 20px !important;
+  // top: -8px !important;
+  // padding: 8px !important;
+  // // background: var(--bg-wrapper) !important;
+  // border-radius: 10px !important;
+  // box-shadow: 0px 6px 20px #0000002d !important;
+  // border: none !important;
+  // width: fit-content !important;
+  // border-radius: 10px !important;
+  // width: max-content !important;
+
+  // animation: ani-top 0.25s ease-in-out;
+  // transform: translateY(0px);
+  // opacity: 1;
+
+  // @keyframes ani-top {
+  //     from {
+  //       transform: translateY(6px);
+  //       opacity: 0;
+  //     }
+  
+  //     to {
+  //       transform: translateY(0px);
+  //       opacity: 1;
+  //     }
+  //   }
+  @include item-action;
+}
+
+.dialog-group-actions {
+  position: absolute;
+  z-index: 999 !important;
+  right: -6px;
+  padding: 8px;
+  background: var(--bg-wrapper);
+  border-radius: 10px;
+  box-shadow: 0px 6px 20px #0000002d;
+  border: none;
+  width: fit-content;
+    // border-radius: 10px;
+  // width: max-content;
+
+  &.top {
+    bottom: -4px;
+    top: unset;
+    animation: ani-top 0.25s ease-in-out;
+    transform: translateY(0px);
+    opacity: 1;
+  }
+
+  @keyframes ani-top {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateY(0px);
+      opacity: 1;
+    }
+  }
+
+  &.bottom {
+    bottom: unset;
+    top: 20px;
+    animation: ani-bottom 0.25s ease-in-out;
+    transform: translateY(0px);
+    opacity: 1;
+  }
+
+  @keyframes ani-bottom {
+    from {
+      transform: translateY(-6px);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateY(0px);
+      opacity: 1;
+    }
+  }
+  @include item-action;
 }
 </style>
