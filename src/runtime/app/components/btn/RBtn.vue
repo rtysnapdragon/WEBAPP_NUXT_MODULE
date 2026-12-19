@@ -5,6 +5,7 @@
     size,
     noIcon,
     isIconRight,
+    isIconOnly ? 'is-icon-only' : '',
     disabled || loading ? 'disabled' : '',
     color,
   ]" @click="actionClick">
@@ -35,7 +36,7 @@
         />
 
         <!-- Nuxt UI / Nuxt Icon -->
-        <UIcon
+        <RIcon
           v-else-if="iconType === 'nuxt'"
           :name="normalizedIcon"
           aria-hidden="true"
@@ -53,9 +54,8 @@
   </button>
 </template>
 <script setup>
-import { computed } from "vue";
-import { useRToast } from "../../composables/useRToast.js";
-const toast = useRToast();
+import { computed, useSlots } from "vue";
+const toast = useToast();
 const emit = defineEmits(["click"]);
 const props = defineProps([
   "variant",
@@ -74,6 +74,15 @@ const props = defineProps([
   "permission",
   "showIfAllowed",
 ]);
+
+const slots = useSlots();
+
+const isIconOnly = computed(() =>
+  !!icon.value &&
+  !props.noIcon &&
+  !props.label?.trim() &&
+  !slots.default
+);
 
 const icon = computed(() => {
   if (!props.icon) return "";
@@ -364,7 +373,7 @@ function actionClick(e) {
     emit("click",e);
   } else {
     toast.add({
-      color: "warning",
+      color: "yellow",
       title: `You don't have permission to ${label.value}.`,
       description: "Contact to administrator for permission.",
     });
@@ -490,6 +499,25 @@ function actionClick(e) {
 
   &:active {
     opacity: 1;
+  }
+
+  &.is-icon-only {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    justify-content: center;
+    gap: 0;
+  
+    &.s {
+      width: 33px;
+      min-width: 33px;
+    }
+  
+    &.xs {
+      width: 30px;
+      min-width: 30px;
+    }
   }
 }
 

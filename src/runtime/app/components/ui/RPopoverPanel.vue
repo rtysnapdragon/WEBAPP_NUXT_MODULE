@@ -147,7 +147,7 @@ defineExpose({ isOpen })
 }
 
 :deep(.rpp-arrow) {
-  fill:   var(--c-surface);
+  fill:   var(--bg-surface);
   color:  var(--c-border);
 }
 
@@ -155,7 +155,7 @@ defineExpose({ isOpen })
 .rpp-panel {
   display:          flex;
   flex-direction:   column;
-  background:       var(--c-surface);
+  background:       var(--bg-surface);
   // border:           1px solid var(--c-border);
   border:           none !important;
   border-radius:    var(--r-xl, 16px);
@@ -258,7 +258,7 @@ defineExpose({ isOpen })
 
 // ── Dark mode adjustments ────────────────────────────────────────────────
 :global(.dark) .rpp-panel {
-  background: var(--c-surface);
+  background: var(--bg-surface);
   box-shadow:
     0 8px 32px color-mix(in srgb, #000 50%, transparent),
     0 1px 0 color-mix(in srgb, #fff 4%, transparent) inset;

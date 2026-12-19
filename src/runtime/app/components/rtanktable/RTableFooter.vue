@@ -164,7 +164,7 @@ $pg-radius: 10px;
 $pg-accent: var(--color-primary, var(--c-accent, #ff8c42));
 $pg-on-accent: var(--color-text-in-primary-500, #1a1510);
 $pg-border: var(--c-border, rgba(255, 140, 66, 0.16));
-$pg-surface: var(--bg-content, var(--c-surface, #fff));
+$pg-surface: var(--bg-content, var(--bg-surface, #fff));
 $pg-text: var(--c-text, #1a1510);
 $pg-muted: var(--c-muted, #8a7f72);
 $pg-hover: var(--c-hover, rgba(133, 129, 127, 0.2));

@@ -301,7 +301,7 @@ const uid = useId()
     font-size: var(--_input-fs, 0.875rem);
     border-radius: 10px;
     border-color: var(--c-border);
-    background: var(--c-surface);
+    background: var(--bg-surface);
     color: var(--c-text);
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
     font-family: var(--font-fallback);
@@ -365,7 +365,7 @@ const uid = useId()
 .dark {
   .r-time-input__field,
   .r-time-input__field > [class*="input-time"] {
-    background: var(--c-surface);
+    background: var(--bg-surface);
     border-color: var(--c-border);
 
     [data-segment] {

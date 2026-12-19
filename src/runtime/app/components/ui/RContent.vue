@@ -21,7 +21,7 @@ const color = computed(() => props.color == 'wrapper' ? 'color-bg-wrapper' : 'co
 
 .rty-content {
     padding: 20px;
-    background:    var(--c-surface) !important;
+    background:    var(--bg-surface) !important;
     border-radius: var(--radius-lg,20px);
     display: flex;
     flex-direction: column;
@@ -52,7 +52,7 @@ const color = computed(() => props.color == 'wrapper' ? 'color-bg-wrapper' : 'co
 
 <style lang="scss" scoped>
 .r-content {
-  background:    var(--c-surface) !important;
+  background:    var(--bg-surface) !important;
   border-radius: var(--radius-lg);
   overflow:      hidden;
   padding:15px !important;

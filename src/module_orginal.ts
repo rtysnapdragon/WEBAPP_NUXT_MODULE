@@ -76,10 +76,6 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.css.push(
       resolve(runtimeAppDir, "assets", "styles", "date.scss")
     ); 
-    nuxt.options.serverHandlers.push({
-      route: '/api/completion',
-      handler: resolve(runtimeServerDir, 'api/completion.post.js')
-    });
 
     nuxt.options.nitro.publicAssets ||= []
     nuxt.options.nitro.publicAssets.push({
@@ -87,13 +83,6 @@ export default defineNuxtModule<ModuleOptions>({
       baseURL: '/',
     })
 
-    nuxt.options.runtimeConfig.anthropicApiKey = options.anthropicApiKey
-    //  nuxt.options.serverHandlers.push({
-    //   route: "/api/completion",
-    //   handler: resolver.resolve("./runtime/server/api/completion.post")
-    // });
-
-    // CSS (client only)
     // nuxt.options.css = nuxt.options.css || [];
     // nuxt.options.css.push(resolve(runtimeAppDir, "assets/styles/tailwind.css"));
     // nuxt.options.css.push(resolve(runtimeAppDir, "assets/styles/global.scss"));

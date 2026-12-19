@@ -299,7 +299,7 @@ const headlessPos = computed(() => {
   ring, shadow-lg, animate-[scale-in…]). Unlayered CSS always beats layered CSS, so these rules win
   without !important and without fighting tailwind-merge.
 
-  Theme source, highest priority first:  --rpopover-*  →  your design tokens (--c-surface, --r-xl,
+  Theme source, highest priority first:  --rpopover-*  →  your design tokens (--bg-surface, --r-xl,
   --glass-shadow, --glass-blur-sm, --c-border, --c-text, --sp-*)  →  Nuxt UI (--ui-bg, --ui-border)
   → a literal. Nothing is declared on the element itself, so any --rpopover-* set on :root, a class or
   ui.content applies.
@@ -318,7 +318,7 @@ const headlessPos = computed(() => {
   // border: 1px solid var(--rpopover-border, color-mix(in oklab, var(--c-border, var(--ui-border, #e4e4e7)) 75%, transparent));
   border: none !important;
   border-radius: var(--rpopover-radius, var(--r-xl, 14px));
-  background: var(--bg-content, var(--c-surface, var(--bg-wrapper, var(--ui-bg, #fff))));
+  background: var(--bg-content, var(--bg-surface, var(--bg-wrapper, var(--ui-bg, #fff))));
   // box-shadow: var(
   //   --rpopover-shadow,
   //   var(
@@ -361,13 +361,13 @@ const headlessPos = computed(() => {
 
 /* Glass: translucent + blurred backdrop, falls back to solid when unsupported */
 .rpopover-content.rpopover-glass {
-  background: var(--rpopover-bg, color-mix(in oklab, var(--c-surface, var(--bg-wrapper, var(--ui-bg, #fff))) 72%, transparent));
+  background: var(--rpopover-bg, color-mix(in oklab, var(--bg-surface, var(--bg-wrapper, var(--ui-bg, #fff))) 72%, transparent));
   -webkit-backdrop-filter: blur(var(--rpopover-blur, 18px)) saturate(1.6);
   backdrop-filter: blur(var(--rpopover-blur, 18px)) saturate(1.6);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .rpopover-content.rpopover-glass {
-    background: var(--rpopover-bg, var(--c-surface, var(--bg-wrapper, var(--ui-bg, #fff))));
+    background: var(--rpopover-bg, var(--bg-surface, var(--bg-wrapper, var(--ui-bg, #fff))));
   }
 }
 
@@ -468,7 +468,7 @@ const headlessPos = computed(() => {
 .rpopover-arrow {
   fill: var(--bg-content, var(--ui-bg, #fff)) !important;
   stroke: var(--c-border, var(--ui-border, #e4e4e7)) !important;
-  // fill: var(--rpopover-bg, var(--c-surface, var(--bg-wrapper, var(--ui-bg, #fff))));
+  // fill: var(--rpopover-bg, var(--bg-surface, var(--bg-wrapper, var(--ui-bg, #fff))));
   // stroke: var(--rpopover-border, color-mix(in oklab, var(--c-border, var(--ui-border, #e4e4e7)) 75%, transparent));
 }
 
@@ -505,7 +505,7 @@ const headlessPos = computed(() => {
 /* ── Flowbite engine: beat flowbite's own bg-* utilities ─────────────────── */
 .popup-flowbite .absolute {
   width: fit-content;
-  background: var(--rpopover-bg, var(--c-surface, var(--bg-wrapper, var(--ui-bg, #fff)))) !important;
+  background: var(--rpopover-bg, var(--bg-surface, var(--bg-wrapper, var(--ui-bg, #fff)))) !important;
   overflow: hidden;
 }
 </style>

@@ -2,27 +2,26 @@
   "name": "webapp-nuxt-module",
   "version": "1.0.0",
   "type": "module",
-  "main": "./dist/module.mjs",
-  "exports": {
-    ".": {
-      "types": "./dist/module.d.mts",
-      "import": "./dist/module.mjs"
-    }
-  },
-  "typesVersions": {
-    "*": {
-      ".": [
-        "./dist/module.d.mts"
-      ]
-    }
-  },
   "description": "nuxt module for webapp",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/rtysnapdragon/WEBAPP_NUXT_MODULE.git"
   },
-  "license": "MIT",
-  "private": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    }
+  },
+  "main": "./dist/module.mjs",
+  "typesVersions": {
+    "*": {
+      ".": [
+        "./dist/types.d.mts"
+      ]
+    }
+  },
   "files": [
     "dist"
   ],
@@ -38,68 +37,62 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "test:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit",
-    "types": "./dist/types.d.ts"
+    "test:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.15",
-    "@ai-sdk/gateway": "^4.0.16",
-    "@ai-sdk/google": "^4.0.16",
-    "@ai-sdk/vue": "^4.0.22",
+    "@babel/runtime": "^8.1.8",
     "@easylogic/colorpicker": "^1.10.11",
-    "@intlify/unplugin-vue-i18n": "^6.0.3",
-    "@nuxt/content": "^3.14.0",
-    "@nuxt/ui": "^4.8.2",
-    "@pinia/nuxt": "^1.0.0",
     "@popperjs/core": "^2.11.8",
-    "@tanstack/vue-store": "^0.11.2",
-    "@tanstack/vue-table": "^9.3.1",
-    "@tiptap/extension-emoji": "^3.27.4",
-    "@tiptap/extension-image": "^3.27.4",
-    "@tiptap/extension-text-align": "^3.27.4",
-    "ai": "^7.0.28",
+    "@tanstack/vue-store": "^0.11.3",
     "axios": "^1.17.0",
-    "better-sqlite3": "^12.10.0",
     "crypto-js": "^4.2.0",
+    "date-fns": "^4.4.0",
     "defu": "^6.1.7",
-    "flowbite-vue": "^0.2.3",
-    "fs-extra": "^11.3.5",
+    "flowbite-vue": "^0.5.0",
     "nuxt-swiper": "^2.0.2",
     "query-string": "^9.4.0",
     "remixicon": "^4.9.1",
-    "sqlite3": "^6.0.1",
-    "tailwindcss": "^4.3.1",
+    "sortablejs": "^1.15.7",
     "v-calendar": "^3.1.2",
     "vue-screen-utils": "^1.0.0-beta.13",
     "wavesurfer.js": "^8.0.3",
     "zod": "^4.4.3"
   },
+  "peerDependencies": {
+    "@nuxt/ui": "^4.8.0",
+    "@nuxtjs/i18n": "^10.2.0",
+    "@pinia/nuxt": "^1.0.0",
+    "@tanstack/vue-table": "^9.3.1",
+    "@vueuse/nuxt": "^15.0.0",
+    "nuxt": "^4.4.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@nuxt/content": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@nuxt/content": "^3.14.0",
     "@nuxt/devtools": "^3.2.4",
     "@nuxt/eslint": "^1.15.2",
-    "@nuxt/eslint-config": "^1.15.2",
     "@nuxt/kit": "^4.4.6",
     "@nuxt/module-builder": "^1.0.2",
     "@nuxt/schema": "^4.4.6",
-    "@tanstack/vue-table": "^9.3.1",
     "@nuxt/test-utils": "^4.0.3",
+    "@nuxt/ui": "^4.8.2",
     "@nuxtjs/i18n": "^10.4.0",
-    "@nuxtjs/prismic": "^5.3.0",
-    "@prismicio/client": "^7.21.8",
-    "@types/node": "latest",
-    "@vueuse/nuxt": "^14.3.0",
+    "@pinia/nuxt": "^1.0.0",
+    "@tanstack/vue-table": "^9.3.1",
+    "@types/node": "^25.9.3",
+    "@vueuse/nuxt": "^15.0.0",
     "changelogen": "^0.6.2",
     "eslint": "^10.3.0",
-    "nuxt": "^4.4.8",
-    "sass": "^1.105.1",
+    "nuxt": "^4.7.1",
     "sass-embedded": "^1.100.0",
-    "typescript": "~6.0.3",
+    "typescript": "~5.9.3",
     "vitest": "^4.1.5",
     "vue": "^3.5.34",
     "vue-tsc": "^3.2.8"
-  },
-  "peerDependencies": {
-    "@tanstack/vue-table": "^9.3.1",
-    "vue": "^3.5.0"
   }
 }

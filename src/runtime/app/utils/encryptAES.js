@@ -1,4 +1,5 @@
-import CryptoJS from "crypto-js";
+// import CryptoJS from "crypto-js";
+import * as CryptoJS from 'crypto-js'
 import { getAesKey } from "./aesKey";
 
 export default (text, secretKey, cutSpace) => {

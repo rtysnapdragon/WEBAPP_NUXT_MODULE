@@ -1,10 +1,10 @@
-// utils/formatDateDiff.js - self-contained (rdate.js is NOT modified, only its DATE_FORMATS is read)
+// utils/formatDateDiff.js - self-contained (rdate.js is NOT modified, only its DATE_FORMAT is read)
 import { format as fnsFormat, getISODay, getMonth, parseISO, isValid } from 'date-fns'
 import { DATE_FORMATS as RDATE_FORMATS } from './rdate'
 import { getMonth as monthName, getDayOfWeek as dayName } from '../helpers/str'
 import helper from './helper'
 
-export const DATE_FORMATS = {
+export const DATE_FORMAT = {
   default: { date: true, time: true },
   datetime: { date: true, time: true },
   date: { date: true, time: false },
@@ -92,12 +92,12 @@ export default (d, format = 'default', { fallback = '', notify = import.meta.dev
 
   let pattern
   if (typeof format === 'string') {
-    pattern = Object.hasOwn(DATE_FORMATS, format) ? shapeToPattern(DATE_FORMATS[format]) : format
+    pattern = Object.hasOwn(DATE_FORMAT, format) ? shapeToPattern(DATE_FORMAT[format]) : format
   } else if (format && typeof format === 'object') {
     pattern = shapeToPattern(format)
   } else {
     warn(`Invalid format: ${show(format)}`, notify)
-    pattern = shapeToPattern(DATE_FORMATS.default)
+    pattern = shapeToPattern(DATE_FORMAT.default)
   }
 
   const run = (p) => {

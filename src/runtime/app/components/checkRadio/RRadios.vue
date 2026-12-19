@@ -177,7 +177,7 @@ const ui = computed(() => {
     width: 16px;
     height: 16px;
     border: 1.5px solid var(--c-border);
-    background: var(--c-surface);
+    background: var(--bg-surface);
     box-shadow: none;
     transition:
       border-color var(--t-fast, 0.15s) var(--ease-in-out),
@@ -246,7 +246,7 @@ const ui = computed(() => {
     height: 16px;
     flex-shrink: 0;
     border: 1.5px solid var(--c-border);
-    background: var(--c-surface);
+    background: var(--bg-surface);
     transition:
       border-color var(--t-fast, 0.15s) var(--ease-in-out),
       background-color var(--t-fast, 0.15s) var(--ease-in-out);

@@ -1,5 +1,5 @@
-import CryptoJS from "crypto-js";
-
+// import CryptoJS from "crypto-js";
+import * as CryptoJS from 'crypto-js'
 // Shared key+IV derivation used by both encryptAES and decryptAES.
 // Fixed IV is intentional for this app's session-storage use case (obfuscation, not encryption-at-rest).
 export const getAesKey = (secretKey) => {
